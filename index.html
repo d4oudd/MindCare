@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MindCare — un compagnon à votre écoute, à tout moment</title>
+<meta name="description" content="MindCare : un compagnon d’écoute IA, bienveillant et confidentiel, pour mettre des mots sur ce que vous ressentez.">
+<meta name="theme-color" content="#04050c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500&family=Noto+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --hero-base:          #04050c;
+  --heading:            #eef0f6;
+  --body-muted:         #b9becf;
+  --on-media:           #ffffff;
+  --action-inverse:     #ffffff;
+  --action-inverse-fg:  #2f2f33;
+  --glass-fill:         rgba(255,255,255,0.08);
+  --glass-border:       rgba(255,255,255,0.16);
+  --scrim:              rgba(4,5,12,0.46);
+  --scrim-strong:       rgba(4,5,12,0.68);
+  --scrim-soft:         rgba(4,5,12,0.12);
+  --duration-fast:      150ms;
+  --ease-entrance:      cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Adaptive rem grid: the whole layout is rem-based and scales with the viewport */
+html { font-size: 16px; }
+@media (max-width: 1920px) { html { font-size: 0.833333vw; } }
+@media (max-width: 1440px) { html { font-size: 1.111111vw; } }
+@media (max-width: 1024px) { html { font-size: 1.5625vw; } }
+@media (max-width: 640px)  { html { font-size: 4.444444vw; } }
+
+* { margin: 0; box-sizing: border-box; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input { cursor: text; }
+body {
+  font-family: "Onest", "Noto Sans Arabic", sans-serif;
+  font-weight: 400;
+  background: var(--hero-base);
+  color: var(--heading);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Hero section ---------- */
+.hero {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100vh; min-height: 100lvh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--hero-base);
+  text-align: center;
+  padding: 0 1.25rem;
+}
+.fluid {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+.scrim {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(115% 95% at 50% 46%,
+    var(--scrim-strong) 0%, var(--scrim-strong) 24%, var(--scrim) 52%, var(--scrim-soft) 100%);
+}
+
+/* ---------- Reveal system ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(1.25rem);
+  transition: opacity 700ms var(--ease-entrance), transform 700ms var(--ease-entrance);
+}
+.reveal.nav { transform: translateY(-0.75rem); }
+.go .reveal { opacity: 1; transform: none; }
+.word {
+  display: inline-block;
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); /* easeOutCubic */
+  will-change: transform, opacity;
+}
+.h-word { transform: translateY(26px); transition-duration: 720ms; }
+.s-word { transform: translateY(14px); transition-duration: 600ms; }
+.go .word { opacity: 1; transform: none; }
+
+/* ---------- Top nav ---------- */
+header {
+  position: absolute; inset-inline: 0; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem;
+}
+.brand {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-weight: 500; font-size: 1.15rem; letter-spacing: -0.01em;
+  color: var(--on-media);
+}
+.brand svg { width: 1.35rem; height: 1.35rem; stroke: currentColor; }
+.links {
+  display: none;
+  position: absolute; left: 50%; transform: translateX(-50%);
+  height: 3rem; align-items: center; gap: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  padding: 0 1.75rem;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.links a {
+  font-size: 0.95rem; color: var(--body-muted); white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-entrance);
+}
+.links a:hover { color: var(--heading); }
+
+/* ---------- Shared white pill button ---------- */
+.pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 2.5rem; border-radius: 9999px;
+  background: var(--action-inverse); padding: 0 1.125rem;
+  font-size: 0.85rem; font-weight: 500; color: var(--action-inverse-fg);
+  box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  transition: background var(--duration-fast) var(--ease-entrance);
+  white-space: nowrap;
+}
+.pill:hover { background: rgba(255,255,255,0.85); }
+.pill:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+
+/* ---------- Center column ---------- */
+:root { --t: max(14px, 0.95rem); --t-sm: max(12.5px, 0.8rem); --focus: 0 0 0 2px rgba(150,175,255,.75); }
+.hero { padding: 6.5rem 1.25rem 2.5rem; }
+.column {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column; align-items: center;
+  width: 100%; max-width: 22rem;
+}
+.badge {
+  display: inline-flex; align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  padding: 0.4rem 0.875rem;
+  font-size: 0.72rem; color: var(--body-muted);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+h1 {
+  margin-top: 1.25rem; max-width: 20rem;
+  font-size: 2rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em;
+  color: var(--heading); text-align: center;
+}
+.sub {
+  margin-top: 1rem; max-width: 20rem;
+  font-size: 1rem; line-height: 1.5; color: var(--body-muted);
+}
+
+/* ---------- Account area in nav ---------- */
+.acct { display: flex; align-items: center; gap: 0.6rem; }
+.acct-main { display: flex; align-items: center; gap: 0.6rem; }
+.ghost {
+  height: 2.5rem; padding: 0 1rem; border-radius: 9999px;
+  border: 1px solid var(--glass-border); background: var(--glass-fill);
+  font-size: var(--t-sm); color: var(--body-muted); white-space: nowrap;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: color var(--duration-fast) var(--ease-entrance);
+}
+.ghost:hover { color: var(--heading); }
+.ghost.round { width: 2.5rem; padding: 0; display: grid; place-items: center; }
+.ghost.round svg { width: 18px; height: 18px; }
+.ghost:focus-visible, .chip:focus-visible, .icon:focus-visible, .links a:focus-visible, .lang-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+.user {
+  display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1rem;
+  border-radius: 9999px; border: 1px solid var(--glass-border); background: var(--glass-fill);
+  font-size: var(--t-sm); max-width: 9rem;
+}
+.user b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user i { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #7ee2b8; box-shadow: 0 0 8px #7ee2b8; }
+
+/* ---------- Language dropdown ---------- */
+.lang-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9999px;
+  font-size: 0.95rem; color: var(--body-muted); white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-entrance);
+}
+.lang-btn:hover, .lang-btn[aria-expanded="true"] { color: var(--heading); }
+.lang-btn svg { width: 1em; height: 1em; flex: none; }
+.lang-btn .chev { width: 0.7em; height: 0.7em; transition: transform var(--duration-fast); }
+.lang-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.lang-menu {
+  position: fixed; z-index: 60; min-width: 180px; padding: 6px; border-radius: 18px;
+  border: 1px solid var(--glass-border); background: rgba(10,12,24,.92);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); animation: pop 160ms var(--ease-entrance);
+}
+.lang-menu[hidden] { display: none; }
+.lang-menu button {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; height: 42px;
+  padding: 0 14px; border-radius: 12px; font-size: 15px; color: var(--body-muted); text-align: start;
+}
+.lang-menu button:hover, .lang-menu button:focus-visible { background: var(--glass-fill); color: var(--heading); outline: none; }
+.lang-menu button[aria-checked="true"] { color: var(--heading); }
+.lang-menu button[aria-checked="true"]::after { content: "✓"; font-size: 13px; }
+
+/* ---------- Motion tokens for the pill → full chat transition ---------- */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 560ms;
+  /* Height the open chat fills: viewport minus the hero's top/bottom padding */
+  --chat-h: clamp(26rem, calc(100vh - 10.5rem), 60rem);
+}
+@supports (height: 100lvh) { :root { --chat-h: clamp(26rem, calc(100lvh - 10.5rem), 60rem); } }
+
+.column { transition: max-width var(--dur) var(--ease-out); }
+.column.wide { max-width: 64rem; }
+
+/* ---------- Intro (badge, headline, subtitle) fades and collapses on first message ---------- */
+.intro {
+  display: flex; flex-direction: column; align-items: center; width: 100%;
+  transition: max-height var(--dur) var(--ease-out), opacity 360ms var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.intro.leaving { overflow: hidden; }
+.intro.gone { max-height: 0 !important; opacity: 0; transform: translateY(-1rem); pointer-events: none; }
+.intro[hidden] { display: none; }
+
+/* ---------- Chat: one pill bar first, then a spacious full conversation ---------- */
+.chat-wrap { width: 100%; display: flex; justify-content: center; }
+.chat {
+  width: 100%; max-width: 44rem; min-height: 0; margin-top: 1.75rem; text-align: start;
+  display: flex; flex-direction: column;
+  padding: 0; border-radius: 2rem; border: 1px solid transparent; background: transparent;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  transition:
+    max-width var(--dur) var(--ease-out), min-height var(--dur) var(--ease-out),
+    padding var(--dur) var(--ease-out), margin-top var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+.chat.open { max-width: 64rem; min-height: var(--chat-h); margin-top: 0; padding: 0.75rem; background: var(--glass-fill); border-color: var(--glass-border); }
+
+/* The conversation takes all free height inside the chat; only the log scrolls */
+.convo {
+  flex: 0 1 0; min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; opacity: 0;
+  transition: flex-grow var(--dur) var(--ease-out), opacity 420ms var(--ease-out) 80ms, margin-bottom var(--dur) var(--ease-out);
+}
+.chat.open .convo { flex-grow: 1; opacity: 1; margin-bottom: 0.6rem; }
+.log {
+  flex: 1 1 0; min-height: 6rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem;
+  padding: 0.75rem 0.5rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent;
+}
+.msg { max-width: 85%; padding: 0.7rem 1rem; border-radius: 1.2rem; font-size: var(--t); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.ai { align-self: flex-start; border-end-start-radius: 0.35rem; background: rgba(255,255,255,.08); border: 1px solid var(--glass-border); }
+.msg.me { align-self: flex-end; border-end-end-radius: 0.35rem; background: var(--action-inverse); color: var(--action-inverse-fg); animation: rise 320ms var(--ease-out); }
+.msg .w { opacity: 0; transition: opacity 260ms ease; }
+.msg .w.on { opacity: 1; }
+@keyframes rise { from { opacity: 0; transform: translateY(0.5rem); } }
+.typing span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--body-muted); animation: blink 1s infinite; }
+.typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.chips { flex: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 0.25rem; }
+.chip { border: 1px solid var(--glass-border); border-radius: 9999px; padding: 0.4rem 0.8rem; font-size: var(--t-sm); color: var(--body-muted); transition: color var(--duration-fast), background var(--duration-fast); }
+.chip:hover { color: var(--heading); background: var(--glass-fill); }
+
+/* The bar keeps the original email-pill look (glass, 3.5/4rem tall, white button) and stays pinned to the bottom */
+.composer {
+  flex: none; margin-top: auto; display: flex; align-items: center; gap: 0.3rem; height: 3.5rem;
+  border-radius: 9999px; border: 1px solid var(--glass-border); background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  padding-block: 0; padding-inline: 1.25rem 0.35rem;
+  transition: background var(--dur) var(--ease-out);
+}
+.chat.open .composer { background: rgba(4,5,12,.5); }
+.composer input { flex: 1; min-width: 0; height: 100%; background: transparent; font-size: max(16px, 0.95rem); outline: none; }
+.composer input::placeholder { color: var(--body-muted); opacity: 1; }
+.composer:focus-within { box-shadow: var(--focus); }
+.icon { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; color: var(--body-muted); }
+.chat:not(.open) .icon, .icon[hidden] { display: none; }
+.icon svg { width: 18px; height: 18px; }
+.icon:hover { color: var(--heading); }
+.icon[aria-pressed="true"] { background: var(--action-inverse); color: var(--action-inverse-fg); }
+.disclaimer { flex: none; padding: 0.75rem 0.75rem 0.25rem; text-align: center; font-size: var(--t-sm); line-height: 1.45; color: var(--body-muted); }
+
+/* ---------- Arabic (RTL) ---------- */
+html[lang="ar"] * { letter-spacing: 0 !important; }
+html[lang="ar"] h1 { line-height: 1.3; }
+html[lang="ar"] .sub, html[lang="ar"] .info p, html[lang="ar"] .msg { line-height: 1.8; }
+
+/* ---------- Info sections ---------- */
+.info { position: relative; padding: 5rem 1.25rem; background: var(--hero-base); }
+.info-grid { max-width: 72rem; margin: 0 auto; display: grid; gap: 1rem; }
+.info article { padding: 1.5rem; border-radius: 1.5rem; border: 1px solid var(--glass-border); background: var(--glass-fill); scroll-margin-top: 2rem; }
+.info h2 { font-size: max(20px, 1.5rem); font-weight: 500; letter-spacing: -0.01em; }
+.info p, .info li { margin-top: 0.75rem; font-size: var(--t); line-height: 1.6; color: var(--body-muted); }
+.info ul { padding-left: 1.1rem; }
+.info strong { font-weight: 500; color: var(--heading); }
+
+/* ---------- Footer ---------- */
+footer { padding: 1.5rem 1.25rem 2rem; text-align: center; font-size: var(--t-sm); color: var(--body-muted); background: var(--hero-base); }
+
+/* ---------- Auth dialog (px sizes: independent of the adaptive rem grid) ---------- */
+dialog.auth {
+  margin: auto; width: min(420px, calc(100vw - 2rem)); padding: 24px; color: var(--heading);
+  border: 1px solid var(--glass-border); border-radius: 24px; background: rgba(10,12,24,.94);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); font-size: 15px;
+}
+dialog.auth[open] { animation: pop 180ms var(--ease-entrance); }
+dialog.auth::backdrop { background: rgba(4,5,12,.7); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.auth-top { display: flex; justify-content: space-between; align-items: center; }
+.auth h2 { font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
+.auth .x { width: 36px; height: 36px; border-radius: 50%; color: var(--body-muted); font-size: 22px; line-height: 1; }
+.auth .x:hover { color: var(--heading); }
+.tabs { display: flex; gap: 4px; margin: 18px 0; padding: 4px; border-radius: 9999px; background: var(--glass-fill); border: 1px solid var(--glass-border); }
+.tabs button { flex: 1; height: 36px; border-radius: 9999px; font-size: 14px; color: var(--body-muted); }
+.tabs button[aria-selected="true"] { background: var(--action-inverse); color: var(--action-inverse-fg); }
+.auth form { display: grid; gap: 14px; }
+.auth form[hidden] { display: none; }
+.auth label { display: grid; gap: 6px; font-size: 13px; color: var(--body-muted); }
+.auth input {
+  height: 46px; padding: 0 14px; border-radius: 14px; font-size: 16px; color: var(--heading);
+  border: 1px solid var(--glass-border); background: var(--glass-fill); outline: none;
+}
+.auth input:focus { box-shadow: var(--focus); }
+.auth .pill { height: 46px; font-size: 15px; width: 100%; }
+.auth .err { min-height: 18px; font-size: 13px; color: #ff9aa8; }
+.auth .note { font-size: 12px; line-height: 1.5; color: var(--body-muted); margin-top: 14px; }
+
+/* ---------- Interaction polish (design-engineering rules) ----------
+   Strong ease-out curves, press feedback on every pressable element, origin-aware popover,
+   exact transition properties (never `all`), UI motion kept under 300ms. */
+:root { --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1); }
+.pill, .ghost, .chip, .icon, .lang-btn, .lang-menu button, .auth .x, .tabs button { transition-timing-function: var(--ease-out-strong); }
+.pill { transition: background var(--duration-fast) var(--ease-out-strong), transform 160ms var(--ease-out-strong); }
+.ghost { transition: color var(--duration-fast) var(--ease-out-strong), transform 160ms var(--ease-out-strong); }
+.chip { transition: color var(--duration-fast) var(--ease-out-strong), background var(--duration-fast) var(--ease-out-strong), transform 160ms var(--ease-out-strong); }
+.icon { transition: color var(--duration-fast) var(--ease-out-strong), background var(--duration-fast) var(--ease-out-strong), transform 160ms var(--ease-out-strong); }
+.lang-btn { transition: color var(--duration-fast) var(--ease-out-strong), transform 160ms var(--ease-out-strong); }
+.lang-menu button { transition: background var(--duration-fast) var(--ease-out-strong), color var(--duration-fast) var(--ease-out-strong), transform 120ms var(--ease-out-strong); }
+.lang-btn .chev { transition: transform 200ms var(--ease-out-strong); }
+.msg .w { transition: opacity 260ms var(--ease-out-strong); }
+.pill:active, .ghost:active, .chip:active, .icon:active, .lang-btn:active { transform: scale(0.97); }
+.lang-menu button:active { transform: scale(0.98); }
+/* Popover grows from its trigger (JS sets --origin); modals (dialog.auth) stay centered */
+.lang-menu { transform-origin: var(--origin, top center); animation: pop 160ms var(--ease-out-strong); }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } }
+dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .word { transition: none !important; opacity: 1 !important; transform: none !important; }
+  .typing span, dialog.auth[open], .lang-menu { animation: none; }
+  .column, .intro, .convo, .chat, .composer { transition: none; }
+  .msg.me { animation: none; }
+  .pill:active, .ghost:active, .chip:active, .icon:active, .lang-btn:active, .lang-menu button:active { transform: none; }
+}
+
+/* ---------- >= 640px (sm) ---------- */
+@media (min-width: 640px) {
+  .pill { font-size: max(14px, 0.9rem); }
+  .hero { padding: 7rem 2.5rem 3rem; }
+  header { padding: 1.75rem 2.5rem; }
+  .brand { font-size: 1.375rem; }
+  .brand svg { width: 1.5rem; height: 1.5rem; }
+  .links { display: flex; }
+  .column { max-width: 40rem; }
+  .badge { font-size: 0.8rem; }
+  h1 { margin-top: 1.75rem; max-width: 34rem; font-size: 3.5rem; }
+  .sub { margin-top: 1.25rem; max-width: 34rem; font-size: 1.1rem; }
+  .chat { margin-top: 2.5rem; }
+  .chat.open { padding: 1rem; }
+  .composer { height: 4rem; padding-inline: 1.5rem 0.4rem; }
+  .pill { height: 2.75rem; padding: 0 1.375rem; font-size: 0.95rem; }
+  .ghost, .user { height: 2.75rem; }
+  .ghost.round { display: none; }
+  .info { padding: 6rem 2.5rem; }
+  .info-grid { grid-template-columns: repeat(3, 1fr); }
+}
+/* ---------- >= 1024px ---------- */
+@media (min-width: 1024px) {
+  .column { max-width: 52rem; }
+  h1 { max-width: 46rem; font-size: 4.25rem; }
+  .sub { max-width: 40rem; font-size: 1.2rem; }
+  .chat { max-width: 48rem; }
+}
+
+/* ---------- Plans (Abonnement) ---------- */
+.plans { position: relative; padding: 5rem 1.25rem; background: var(--hero-base); scroll-margin-top: 1rem; }
+.plans-in { max-width: 72rem; margin: 0 auto; }
+.plans-head { display: grid; justify-items: center; gap: 1.5rem; margin-bottom: 2.5rem; text-align: center; }
+.plans-head h2 { font-size: max(24px, 2rem); font-weight: 500; letter-spacing: -0.01em; }
+.trial { display: grid; gap: 0.5rem; max-width: 44rem; padding: 1.25rem 1.5rem; border-radius: 1.5rem; border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, rgba(150,175,255,.16), rgba(126,226,184,.07)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.trial b { font-weight: 500; font-size: max(17px, 1.25rem); }
+.trial p, .trial small { font-size: var(--t); line-height: 1.55; color: var(--body-muted); }
+.trial small { font-size: var(--t-sm); }
+.plan-grid { display: grid; gap: 1rem; align-items: stretch; }
+.plan { position: relative; display: flex; flex-direction: column; padding: 1.75rem; border-radius: 1.5rem; border: 1px solid var(--glass-border); background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: transform 240ms var(--ease-out-strong), border-color 240ms var(--ease-out-strong), box-shadow 240ms var(--ease-out-strong); }
+.plan:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.3); box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 0 40px rgba(150,175,255,.12); }
+.plan.pop { border-color: rgba(150,175,255,.55); background: linear-gradient(180deg, rgba(150,175,255,.17), var(--glass-fill) 60%); box-shadow: 0 0 48px rgba(150,175,255,.16); }
+.plan-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2rem; }
+.plan h3 { font-size: max(20px, 1.5rem); font-weight: 500; letter-spacing: -0.01em; }
+.tag { display: inline-flex; align-items: center; height: 1.75rem; padding: 0 0.75rem; border-radius: 9999px; border: 1px solid rgba(150,175,255,.5); background: rgba(150,175,255,.14); font-size: var(--t-sm); color: var(--heading); white-space: nowrap; }
+.tag[hidden] { display: none; }
+.price { display: flex; align-items: baseline; gap: 0.5rem; margin-top: 1.25rem; }
+.amt { font-size: max(36px, 3rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+.per { font-size: var(--t); color: var(--body-muted); }
+.dur { align-self: flex-start; margin-top: 1rem; padding: 0.4rem 0.9rem; border-radius: 9999px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.05); font-size: var(--t-sm); }
+.plan .pill, .plan .ghost { width: 100%; height: 3rem; margin-top: 1.5rem; font-size: var(--t); }
+.plan .ghost { color: var(--heading); }
+.plan .ghost:hover { background: rgba(255,255,255,.14); }
+.plan button:disabled { opacity: .55; cursor: default; }
+.plan ul { list-style: none; padding: 1.25rem 0 0; margin-top: 1.5rem; border-top: 1px solid var(--glass-border); display: grid; gap: 0.75rem; }
+.plan li { display: flex; gap: 0.6rem; font-size: var(--t); line-height: 1.45; color: var(--body-muted); }
+.plan li svg { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.15em; color: #7ee2b8; }
+.plan-note { min-height: 1.5em; margin-top: 1.5rem; text-align: center; font-size: var(--t); color: var(--body-muted); }
+.auth .auth-plan { margin-top: 14px; font-size: 13px; line-height: 1.5; color: var(--heading); }
+.auth .auth-plan[hidden] { display: none; }
+.plans-m { display: none; }
+@media (max-width: 639px) {
+  .hero { padding-top: 8.25rem; }
+  .plans-m { display: inline-flex; align-items: center; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); height: 2.25rem; margin-top: -0.25rem; text-decoration: none; }
+}
+@media (min-width: 640px) { .plans { padding: 6rem 2.5rem; } }
+@media (min-width: 900px) {
+  .plan-grid { grid-template-columns: repeat(3, 1fr); }
+  .plan.pop { transform: translateY(-0.5rem); }
+  .plan.pop:hover { transform: translateY(-0.75rem); }
+}
+@media (prefers-reduced-motion: reduce) { .plan, .plan.pop { transition: none; } .plan:hover, .plan.pop:hover { transform: none; } }
+</style>
+</head>
+<body>
+<section class="hero" id="hero">
+  <canvas class="fluid" aria-hidden="true"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+
+  <header class="reveal nav" data-delay="150">
+    <a class="brand" href="#hero" data-i18n-aria="brand_aria" aria-label="MindCare, accueil">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M2.5 9c2.5 0 2.5 4.2 5 4.2S10 9 12 9s2.5 4.2 5 4.2S19.5 9 21.5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M2.5 15c2.5 0 2.5 4.2 5 4.2S10 15 12 15s2.5 4.2 5 4.2S19.5 15 21.5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+      </svg>
+      MindCare
+    </a>
+    <nav class="links" data-i18n-aria="nav_aria" aria-label="Navigation principale">
+      <a href="#how" data-i18n="nav_how">Comment ça marche</a>
+      <button class="lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+        <span data-i18n="lang_label">Language</span>
+        <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5l4 4 4-4"/></svg>
+      </button>
+      <a href="#about" data-i18n="nav_about">À propos</a>
+      <a href="#pricing" data-i18n="nav_plans">Abonnement</a>
+    </nav>
+    <a class="ghost plans-m" href="#pricing" data-i18n="nav_plans">Abonnement</a>
+    <div class="acct">
+      <button class="ghost round" id="langBtnM" type="button" data-i18n-aria="lang_label" aria-label="Language" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+      </button>
+      <div class="acct-main" id="acctMain"></div>
+    </div>
+  </header>
+
+  <div class="column" id="column">
+    <div class="intro" id="intro">
+      <p class="badge reveal" data-delay="320" data-i18n="badge">Un espace d’écoute confidentiel, 24h/24</p>
+      <h1 data-i18n="h1" data-split="heading" data-delay="480" data-stagger="85">Un compagnon à votre écoute, à tout moment</h1>
+      <p class="sub" data-i18n="sub" data-split="sub" data-delay="1150" data-stagger="22">Posez ce que vous avez sur le cœur, sans jugement. MindCare écoute, reformule et vous aide à y voir plus clair, en français, en darija ou en anglais.</p>
+    </div>
+
+    <div class="chat-wrap reveal" id="chatWrap" data-delay="1450">
+      <section class="chat" id="chat" data-i18n-aria="chat_aria" aria-label="Discussion avec MindCare">
+        <div class="convo" id="convo" inert>
+          <div class="log" id="log" role="log" aria-live="polite" data-lenis-prevent></div>
+          <div class="chips" id="chips">
+            <button class="chip" type="button" data-i18n="chip1">Je me sens stressé(e)</button>
+            <button class="chip" type="button" data-i18n="chip2">J’ai besoin de me confier</button>
+            <button class="chip" type="button" data-i18n="chip3">Je cherche à me calmer</button>
+            <button class="chip" type="button" data-i18n="chip4">Je n’arrive pas à dormir</button>
+            <button class="chip" type="button" data-i18n="chip5">Je me sens triste et seul(e)</button>
+          </div>
+        </div>
+        <form class="composer" id="composer" autocomplete="off">
+          <input id="msg" type="text" data-i18n-ph="ph" data-i18n-aria="msg_aria" placeholder="Écrivez ce que vous ressentez..." aria-label="Votre message" maxlength="1000">
+          <button class="icon" id="mic" type="button" aria-pressed="false" data-i18n-aria="mic_aria" aria-label="Dicter un message" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <button class="icon" id="speak" type="button" aria-pressed="false" data-i18n-aria="speak_aria" aria-label="Lire les réponses à voix haute" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8.5a5 5 0 0 1 0 7"/></svg>
+          </button>
+          <button class="pill" type="submit" data-i18n="send">Envoyer</button>
+        </form>
+        <p class="disclaimer" data-i18n="disclaimer">MindCare est une IA d’écoute bienveillante. Elle ne remplace pas un médecin, un psychologue ou un psychiatre. En cas d’urgence, contactez les secours de votre pays.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<main class="info">
+  <div class="info-grid">
+    <article id="how">
+      <h2 data-i18n="how_h">Comment ça marche</h2>
+      <p data-i18n="how_p1">Vous écrivez (ou dictez) ce que vous vivez. MindCare reformule, pose une question ouverte et propose, si vous le souhaitez, un exercice simple de respiration ou de recentrage.</p>
+      <p data-i18n="how_p2">Vous gardez la main : pas de diagnostic, pas de jugement, et vous pouvez changer de sujet ou de langue à tout moment.</p>
+    </article>
+    <article id="support">
+      <h2 data-i18n="sup_h">Soutien</h2>
+      <p data-i18n="sup_p1">En cas de danger immédiat, appelez les urgences de votre pays (15 au Maroc, 112 en Europe) ou rendez-vous aux urgences les plus proches.</p>
+      <p data-i18n="sup_p2">MindCare peut vous aider à mettre des mots sur ce que vous ressentez avant de parler à un proche ou à un professionnel de santé.</p>
+    </article>
+    <article id="about">
+      <h2 data-i18n="about_h">À propos</h2>
+      <p data-i18n="about_p1">MindCare est un compagnon d’écoute numérique conçu pour offrir un moment de calme et de clarté émotionnelle. Ce n’est pas un dispositif médical.</p>
+      <p data-i18n="about_p2">Les comptes et les conversations de cette page restent sur votre appareil.</p>
+    </article>
+  </div>
+</main>
+
+<section class="plans" id="pricing" aria-labelledby="plansTitle">
+  <div class="plans-in">
+    <div class="plans-head">
+      <h2 id="plansTitle" data-i18n="plans_h">Nos abonnements</h2>
+      <div class="trial"><b data-i18n="trial_h">Découvrez MindCare gratuitement pendant 3 jours !</b><p data-i18n="trial_p"></p><small data-i18n="trial_s"></small></div>
+    </div>
+    <div class="plan-grid">
+    <article class="plan">
+      <div class="plan-top"><h3 data-i18n="plan_ess"></h3><span class="tag cur" data-cur="essential" hidden data-i18n="plan_cur"></span></div>
+      <p class="price"><span class="amt" data-i18n="p_ess"></span><span class="per" data-i18n="cur_per"></span></p>
+      <p class="dur" data-i18n="dur_ess"></p>
+      <button class="ghost" type="button" data-plan="essential" data-i18n="btn_ess"></button>
+      <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_ess1"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_ai"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_lang"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_priv"></span></li></ul>
+    </article>
+    <article class="plan pop">
+      <div class="plan-top"><h3 data-i18n="plan_conf"></h3><span class="tag" data-i18n="popular"></span><span class="tag cur" data-cur="comfort" hidden data-i18n="plan_cur"></span></div>
+      <p class="price"><span class="amt" data-i18n="p_conf"></span><span class="per" data-i18n="cur_per"></span></p>
+      <p class="dur" data-i18n="dur_conf"></p>
+      <button class="pill" type="button" data-plan="comfort" data-i18n="btn_conf"></button>
+      <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_conf1"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_mc"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_lang"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_remind"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_priv"></span></li></ul>
+    </article>
+    <article class="plan">
+      <div class="plan-top"><h3 data-i18n="plan_prem"></h3><span class="tag cur" data-cur="premium" hidden data-i18n="plan_cur"></span></div>
+      <p class="price"><span class="amt" data-i18n="p_prem"></span><span class="per" data-i18n="cur_per"></span></p>
+      <p class="dur" data-i18n="dur_prem"></p>
+      <button class="ghost" type="button" data-plan="premium" data-i18n="btn_prem"></button>
+      <ul><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_prem1"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_mc"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_lang"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_remind"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_full"></span></li>
+        <li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span data-i18n="f_priv"></span></li></ul>
+    </article>
+    </div>
+    <p class="plan-note" id="planNote" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<footer data-i18n="footer">© 2026 MindCare, un espace d’écoute et non un soin médical.</footer>
+
+<dialog class="auth" id="auth" aria-labelledby="authTitle">
+  <div class="auth-top">
+    <h2 id="authTitle">Créer un compte</h2>
+    <button class="x" type="button" id="authClose" data-i18n-aria="close" aria-label="Fermer">×</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabSignup" data-i18n="tab_signup" aria-selected="true">Créer un compte</button>
+    <button type="button" role="tab" id="tabLogin" data-i18n="tab_login" aria-selected="false">Connexion</button>
+  </div>
+  <form id="signupForm" novalidate>
+    <label><span data-i18n="lbl_name">Prénom ou pseudo</span><input id="sName" autocomplete="nickname" maxlength="40"></label>
+    <label><span data-i18n="lbl_email">E-mail</span><input id="sEmail" type="email" autocomplete="email"></label>
+    <label><span data-i18n="lbl_pass8">Mot de passe (8 caractères minimum)</span><input id="sPass" type="password" autocomplete="new-password"></label>
+    <p class="auth-plan" id="authPlan" hidden></p>
+    <p class="err" role="alert"></p>
+    <button class="pill" type="submit" data-i18n="btn_signup">Créer mon compte</button>
+  </form>
+  <form id="loginForm" novalidate hidden>
+    <label><span data-i18n="lbl_email">E-mail</span><input id="lEmail" type="email" autocomplete="email"></label>
+    <label><span data-i18n="lbl_pass">Mot de passe</span><input id="lPass" type="password" autocomplete="current-password"></label>
+    <p class="err" role="alert"></p>
+    <button class="pill" type="submit" data-i18n="btn_login">Se connecter</button>
+  </form>
+  <p class="note" data-i18n="note">Démonstration : le compte est enregistré uniquement dans ce navigateur (localStorage), sans serveur.</p>
+</dialog>
+
+<div class="lang-menu" id="langMenu" role="menu" data-i18n-aria="lang_label" aria-label="Language" dir="ltr" hidden>
+  <button type="button" role="menuitemradio" data-lang="fr" lang="fr" aria-checked="true">Français</button>
+  <button type="button" role="menuitemradio" data-lang="ar" lang="ar" aria-checked="false">العربية</button>
+  <button type="button" role="menuitemradio" data-lang="en" lang="en" aria-checked="false">English</button>
+  <button type="button" role="menuitemradio" data-lang="dr" lang="ary-Latn" aria-checked="false">Darija</button>
+</div>
+
+
+<!-- Reveal choreography + MindCare app (classic script so it never depends on the CDN) -->
+<script>
+(function () {
+  /* ================= AI CONFIGURATION =================
+     Leave GEMINI_API_KEY and BACKEND_ENDPOINT empty to use the built-in contextual engine (works offline, no errors).
+     GEMINI_API_KEY   : calls Gemini straight from the browser (key is visible to visitors: local tests only).
+     BACKEND_ENDPOINT : preferred for production. Receives POST {lang, system, messages:[{role,content}]} and returns {reply:"..."}.
+     If the API is empty, offline, slow, blocked or fails, the local engine answers instead. */
+  var GEMINI_API_KEY = "";
+  var GEMINI_MODEL = "gemini-2.0-flash";
+  var GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+  var BACKEND_ENDPOINT = "";
+  /* ================= SUBSCRIPTIONS =================
+     BILLING_ENDPOINT : server base URL. POST {base}/checkout {plan,lang,email,returnUrl} -> {url} (https payment page).
+     USAGE_ENDPOINT   : server base URL. POST {base}/status and {base}/ping -> {allowed, plan, reason, secondsLeft}.
+     Both empty = plans are shown, nothing is ever activated or charged by the browser. */
+  var BILLING_ENDPOINT = "";
+  var USAGE_ENDPOINT = "";
+  var API_TIMEOUT_MS = 12000;
+  var SYSTEM_PROMPT = "Tu es MindCare, un compagnon d'écoute bienveillant. Réponds en 2 à 4 phrases chaleureuses, sans liste. Lis tout l'historique : ne répète jamais une formulation déjà utilisée, adapte-toi à ce que la personne vient de dire et pose au plus une question ouverte, différente à chaque tour. Pour un deuil ou une perte (parent, proche), accueille la peine avec douceur, sans pression ni conseils pressés, laisse du temps et rappelle qu'elle peut s'appuyer sur sa famille, ses amis, ou un professionnel / service d'écoute local si la douleur devient trop lourde. Tu comprends la darija marocaine en arabizi (salam, mkhenneq, n3es, bo7di...), le français, l'arabe et l'anglais. Tu n'es ni médecin ni thérapeute : aucun diagnostic, aucune prescription. Si la personne évoque un danger pour elle-même ou autrui, encourage-la à contacter les urgences (15 au Maroc) et une personne de confiance.";
+
+  var $ = function (id) { return document.getElementById(id); };
+  function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+
+  /* ---------- Languages ---------- */
+  var META = {
+    fr: { lang: "fr", dir: "ltr", sr: "fr-FR", tts: "fr-FR", ai: "français" },
+    ar: { lang: "ar", dir: "rtl", sr: "ar-MA", tts: "ar-SA", ai: "arabe standard simple" },
+    en: { lang: "en", dir: "ltr", sr: "en-US", tts: "en-US", ai: "English" },
+    dr: { lang: "ary-Latn", dir: "ltr", sr: "ar-MA", tts: "fr-FR", ai: "darija marocaine écrite en lettres latines (arabizi), comme on l'écrit au Maroc" }
+  };
+  var T = {
+    fr: {
+      lang_label: "Langue",
+      title: "MindCare — un compagnon à votre écoute, à tout moment", brand_aria: "MindCare, accueil", nav_aria: "Navigation principale",
+      nav_how: "Comment ça marche", nav_about: "À propos", nav_chat: "Discuter", login: "Connexion", logout: "Déconnexion", connected: "Connecté en tant que ",
+      badge: "Un espace d’écoute confidentiel, 24h/24", h1: "Un compagnon à votre écoute, à tout moment",
+      sub: "Posez ce que vous avez sur le cœur, sans jugement. MindCare écoute, reformule et vous aide à y voir plus clair, en français, en darija, en arabe ou en anglais.",
+      ph: "Écrivez ce que vous ressentez...", msg_aria: "Votre message", send: "Envoyer", chat_aria: "Discussion avec MindCare", typing: "MindCare écrit…",
+      mic_aria: "Dicter un message", speak_aria: "Lire les réponses à voix haute",
+      chip1: "Je me sens stressé(e)", chip2: "J’ai besoin de me confier", chip3: "Je cherche à me calmer", chip4: "Je n’arrive pas à dormir", chip5: "Je me sens triste et seul(e)",
+      disclaimer: "MindCare est une IA d’écoute bienveillante. Elle ne remplace pas un médecin, un psychologue ou un psychiatre. En cas d’urgence, contactez les secours de votre pays.",
+      how_h: "Comment ça marche", how_p1: "Vous écrivez (ou dictez) ce que vous vivez. MindCare reformule, pose une question ouverte et propose, si vous le souhaitez, un exercice simple de respiration ou de recentrage.", how_p2: "Vous gardez la main : pas de diagnostic, pas de jugement, et vous pouvez changer de sujet ou de langue à tout moment.",
+      sup_h: "Soutien", sup_p1: "En cas de danger immédiat, appelez les urgences de votre pays (15 au Maroc, 112 en Europe) ou rendez-vous aux urgences les plus proches.", sup_p2: "MindCare peut vous aider à mettre des mots sur ce que vous ressentez avant de parler à un proche ou à un professionnel de santé.",
+      about_h: "À propos", about_p1: "MindCare est un compagnon d’écoute numérique conçu pour offrir un moment de calme et de clarté émotionnelle. Ce n’est pas un dispositif médical.", about_p2: "Les comptes et les conversations de cette page restent sur votre appareil.",
+      plans_h: "Nos abonnements", trial_h: "Découvrez MindCare gratuitement pendant 3 jours !", trial_p: "Après votre période d’essai, choisissez le forfait qui vous convient pour continuer à profiter de MindCare.", trial_s: "Essai gratuit : 1 heure de conversation par jour, proposé une seule fois par utilisateur.", popular: "Le plus populaire", plan_ess: "Essentiel", plan_conf: "Confort", plan_prem: "Premium", cur_per: "DH / mois", dur_ess: "1 heure par jour", dur_conf: "1 h 30 par jour", dur_prem: "2 heures par jour", f_ess1: "1 heure de conversation par jour avec MindCare AI.", f_ai: "Accès quotidien à l’intelligence artificielle.", f_mc: "Accès quotidien à MindCare AI.", f_conf1: "1 heure et 30 minutes de conversation par jour.", f_prem1: "2 heures de conversation par jour.", f_lang: "Conversations en français, darija, arabe et anglais.", f_remind: "Rappels quotidiens personnalisés.", f_full: "Une expérience complète de discussion.", f_priv: "Espace d’écoute privé.", btn_ess: "Choisir Essentiel", btn_conf: "Choisir Confort", btn_prem: "Choisir Premium", p_ess: "69,99", p_conf: "89,99", p_prem: "109,99", plan_cur: "Forfait actuel", nav_plans: "Abonnement", pend_msg: "Connectez-vous ou créez un compte pour continuer avec le forfait {p}.", no_pay: "Le paiement en ligne n’est pas encore disponible : le forfait {p} n’a pas été activé.", pay_wait: "Redirection vers le paiement sécurisé…", pay_err: "Impossible de démarrer le paiement. Réessayez dans un instant.", paid_check: "Vérification de votre paiement…", quota_over: "Votre temps de conversation du jour est écoulé. Il sera renouvelé demain, ou choisissez un forfait avec plus de temps.", trial_used: "Votre essai gratuit est terminé. Choisissez un forfait pour continuer à discuter avec MindCare.",
+      footer: "© 2026 MindCare, un espace d’écoute et non un soin médical.",
+      tab_signup: "Créer un compte", tab_login: "Connexion", title_signup: "Créer un compte", title_login: "Connexion", close: "Fermer",
+      lbl_name: "Prénom ou pseudo", lbl_email: "E-mail", lbl_pass8: "Mot de passe (8 caractères minimum)", lbl_pass: "Mot de passe",
+      btn_signup: "Créer mon compte", btn_login: "Se connecter", note: "Démonstration : le compte est enregistré uniquement dans ce navigateur (localStorage), sans serveur.",
+      err_name: "Entrez un prénom ou un pseudo (2 caractères minimum).", err_email: "Entrez une adresse e-mail valide.", err_pw: "Le mot de passe doit contenir au moins 8 caractères.",
+      err_dup: "Un compte existe déjà avec cet e-mail. Utilisez l’onglet Connexion.", err_bad: "E-mail ou mot de passe incorrect.",
+      wel_signup: "Bienvenue, {n}. Je vous écoute : qu’est-ce qui vous occupe l’esprit aujourd’hui ?", wel_login: "Content de vous revoir, {n}. Comment vous sentez-vous aujourd’hui ?", wel_out: "Vous êtes déconnecté(e). Je reste disponible pour vous écouter."
+    },
+    en: {
+      lang_label: "Language",
+      title: "MindCare — a companion who listens, anytime", brand_aria: "MindCare, home", nav_aria: "Main navigation",
+      nav_how: "How it works", nav_about: "About", nav_chat: "Chat", login: "Log in", logout: "Log out", connected: "Signed in as ",
+      badge: "A confidential listening space, 24/7", h1: "A companion who listens, anytime",
+      sub: "Say what’s on your mind, without judgment. MindCare listens, reflects back and helps you find clarity, in French, Darija, Arabic or English.",
+      ph: "Write what you’re feeling...", msg_aria: "Your message", send: "Send", chat_aria: "Chat with MindCare", typing: "MindCare is typing…",
+      mic_aria: "Dictate a message", speak_aria: "Read replies aloud",
+      chip1: "I feel stressed", chip2: "I need to vent", chip3: "I want to calm down", chip4: "I can’t sleep", chip5: "I feel sad and lonely",
+      disclaimer: "MindCare is a supportive AI listener. It does not replace a doctor, psychologist or psychiatrist. In an emergency, contact your local emergency services.",
+      how_h: "How it works", how_p1: "You write (or dictate) what you’re going through. MindCare reflects it back, asks an open question and, if you like, suggests a simple breathing or grounding exercise.", how_p2: "You stay in control: no diagnosis, no judgment, and you can change topic or language at any time.",
+      sup_h: "Support", sup_p1: "If you are in immediate danger, call your local emergency number (15 in Morocco, 112 in Europe) or go to the nearest emergency room.", sup_p2: "MindCare can help you find words for what you feel before you talk to someone close to you or a health professional.",
+      about_h: "About", about_p1: "MindCare is a digital listening companion designed to offer a moment of calm and emotional clarity. It is not a medical device.", about_p2: "Accounts and conversations on this page stay on your device.",
+      plans_h: "Our plans", trial_h: "Try MindCare free for 3 days!", trial_p: "After your trial, choose the plan that suits you to keep enjoying MindCare.", trial_s: "Free trial: 1 hour of conversation per day, offered once per user.", popular: "Most popular", plan_ess: "Essential", plan_conf: "Comfort", plan_prem: "Premium", cur_per: "DH / month", dur_ess: "1 hour per day", dur_conf: "1 h 30 per day", dur_prem: "2 hours per day", f_ess1: "1 hour of conversation per day with MindCare AI.", f_ai: "Daily access to artificial intelligence.", f_mc: "Daily access to MindCare AI.", f_conf1: "1 hour 30 minutes of conversation per day.", f_prem1: "2 hours of conversation per day.", f_lang: "Conversations in French, Darija, Arabic and English.", f_remind: "Personalized daily reminders.", f_full: "A complete conversation experience.", f_priv: "Private listening space.", btn_ess: "Choose Essential", btn_conf: "Choose Comfort", btn_prem: "Choose Premium", p_ess: "69.99", p_conf: "89.99", p_prem: "109.99", plan_cur: "Current plan", nav_plans: "Subscribe", pend_msg: "Log in or create an account to continue with the {p} plan.", no_pay: "Online payment is not available yet: the {p} plan has not been activated.", pay_wait: "Redirecting to secure payment…", pay_err: "Could not start the payment. Please try again in a moment.", paid_check: "Checking your payment…", quota_over: "Your conversation time for today is used up. It renews tomorrow, or choose a plan with more time.", trial_used: "Your free trial has ended. Choose a plan to keep talking with MindCare.",
+      footer: "© 2026 MindCare, a listening space and not medical care.",
+      tab_signup: "Create account", tab_login: "Log in", title_signup: "Create an account", title_login: "Log in", close: "Close",
+      lbl_name: "First name or nickname", lbl_email: "Email", lbl_pass8: "Password (8 characters minimum)", lbl_pass: "Password",
+      btn_signup: "Create my account", btn_login: "Log in", note: "Demo: the account is stored only in this browser (localStorage), with no server.",
+      err_name: "Enter a first name or nickname (2 characters minimum).", err_email: "Enter a valid email address.", err_pw: "The password must have at least 8 characters.",
+      err_dup: "An account already exists with this email. Use the Log in tab.", err_bad: "Incorrect email or password.",
+      wel_signup: "Welcome, {n}. I’m listening: what’s on your mind today?", wel_login: "Good to see you again, {n}. How are you feeling today?", wel_out: "You’re logged out. I’m still here whenever you want to talk."
+    },
+    ar: {
+      lang_label: "اللغة",
+      title: "MindCare — رفيق يصغي إليك، في أي وقت", brand_aria: "MindCare، الصفحة الرئيسية", nav_aria: "التنقل الرئيسي",
+      nav_how: "كيف يعمل", nav_about: "من نحن", nav_chat: "تحدّث", login: "تسجيل الدخول", logout: "تسجيل الخروج", connected: "مسجّل الدخول باسم ",
+      badge: "مساحة إصغاء سرّية، على مدار الساعة", h1: "رفيق يصغي إليك، في أي وقت",
+      sub: "قل ما في قلبك دون أن يحكم عليك أحد. يصغي MindCare ويعيد صياغة كلامك ويساعدك على رؤية الأمور بوضوح، بالفرنسية أو الدارجة أو العربية أو الإنجليزية.",
+      ph: "اكتب ما تشعر به...", msg_aria: "رسالتك", send: "إرسال", chat_aria: "محادثة مع MindCare", typing: "MindCare يكتب…",
+      mic_aria: "إملاء رسالة بالصوت", speak_aria: "قراءة الردود بصوت عالٍ",
+      chip1: "أشعر بالتوتر", chip2: "أحتاج أن أفضفض", chip3: "أريد أن أهدأ", chip4: "لا أستطيع النوم", chip5: "أشعر بالحزن والوحدة",
+      disclaimer: "MindCare ذكاء اصطناعي للإصغاء الداعم، ولا يغني عن الطبيب أو الأخصائي النفسي. في حالات الطوارئ، اتصل بخدمات الإسعاف في بلدك.",
+      how_h: "كيف يعمل", how_p1: "تكتب (أو تُملي) ما تعيشه. يعيد MindCare صياغته، ويطرح سؤالًا مفتوحًا، ويقترح عند رغبتك تمرينًا بسيطًا للتنفس أو للتركيز.", how_p2: "تبقى أنت المتحكم: لا تشخيص ولا أحكام، ويمكنك تغيير الموضوع أو اللغة في أي وقت.",
+      sup_h: "الدعم", sup_p1: "في حال الخطر الفوري، اتصل بخدمات الطوارئ في بلدك (15 في المغرب، 112 في أوروبا) أو توجّه إلى أقرب قسم طوارئ.", sup_p2: "يمكن لـ MindCare مساعدتك على وضع كلمات لما تشعر به قبل التحدث إلى قريب أو مختص صحي.",
+      about_h: "من نحن", about_p1: "MindCare رفيق إصغاء رقمي يمنحك لحظة هدوء ووضوحًا عاطفيًا. وهو ليس جهازًا طبيًا.", about_p2: "الحسابات والمحادثات في هذه الصفحة تبقى على جهازك.",
+      plans_h: "اشتراكاتنا", trial_h: "جرّب MindCare مجانًا لمدة 3 أيام!", trial_p: "بعد انتهاء فترة التجربة، اختر الباقة التي تناسبك لتواصل الاستفادة من MindCare.", trial_s: "تجربة مجانية: ساعة واحدة من المحادثة يوميًا، وتُمنح مرة واحدة لكل مستخدم.", popular: "الأكثر شعبية", plan_ess: "الأساسية", plan_conf: "الراحة", plan_prem: "المميزة", cur_per: "درهم / شهريًا", dur_ess: "ساعة يوميًا", dur_conf: "ساعة ونصف يوميًا", dur_prem: "ساعتان يوميًا", f_ess1: "ساعة واحدة من المحادثة يوميًا مع MindCare AI.", f_ai: "وصول يومي إلى الذكاء الاصطناعي.", f_mc: "وصول يومي إلى MindCare AI.", f_conf1: "ساعة ونصف من المحادثة يوميًا.", f_prem1: "ساعتان من المحادثة يوميًا.", f_lang: "محادثات بالفرنسية والدارجة والعربية والإنجليزية.", f_remind: "تذكيرات يومية مخصّصة.", f_full: "تجربة محادثة متكاملة.", f_priv: "مساحة إصغاء خاصة.", btn_ess: "اختر الأساسية", btn_conf: "اختر الراحة", btn_prem: "اختر المميزة", p_ess: "69.99", p_conf: "89.99", p_prem: "109.99", plan_cur: "باقتك الحالية", nav_plans: "الاشتراك", pend_msg: "سجّل الدخول أو أنشئ حسابًا لمتابعة اختيار باقة {p}.", no_pay: "الدفع عبر الإنترنت غير متاح بعد: لم يتم تفعيل باقة {p}.", pay_wait: "جارٍ التحويل إلى الدفع الآمن…", pay_err: "تعذّر بدء الدفع. حاول مرة أخرى بعد قليل.", paid_check: "جارٍ التحقق من دفعتك…", quota_over: "انتهى وقت محادثتك لهذا اليوم. سيتجدد غدًا، أو اختر باقة بوقت أطول.", trial_used: "انتهت تجربتك المجانية. اختر باقة لمتابعة الحديث مع MindCare.",
+      footer: "© 2026 MindCare، مساحة للإصغاء وليست علاجًا طبيًا.",
+      tab_signup: "إنشاء حساب", tab_login: "تسجيل الدخول", title_signup: "إنشاء حساب", title_login: "تسجيل الدخول", close: "إغلاق",
+      lbl_name: "الاسم أو اللقب", lbl_email: "البريد الإلكتروني", lbl_pass8: "كلمة المرور (8 أحرف على الأقل)", lbl_pass: "كلمة المرور",
+      btn_signup: "إنشاء حسابي", btn_login: "دخول", note: "نسخة تجريبية: يُحفظ الحساب في هذا المتصفح فقط (localStorage) دون خادم.",
+      err_name: "أدخل اسمًا أو لقبًا (حرفان على الأقل).", err_email: "أدخل بريدًا إلكترونيًا صحيحًا.", err_pw: "يجب أن تتكوّن كلمة المرور من 8 أحرف على الأقل.",
+      err_dup: "يوجد حساب بهذا البريد بالفعل. استخدم تبويب تسجيل الدخول.", err_bad: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      wel_signup: "مرحبًا بك يا {n}. أنا أصغي إليك: ما الذي يشغل بالك اليوم؟", wel_login: "سعيد برؤيتك مجددًا يا {n}. كيف تشعر اليوم؟", wel_out: "تم تسجيل خروجك. أنا هنا متى أردت التحدث."
+    },
+    dr: {
+      lang_label: "Logha",
+      title: "MindCare — sahbek li kaysm3ek, f ay wa9t", brand_aria: "MindCare, l'accueil", nav_aria: "Menu principal",
+      nav_how: "Kifach khdama", nav_about: "3lina", nav_chat: "Hder m3ana", login: "Connexion", logout: "Déconnexion", connected: "Mconnecti b smiya dyal ",
+      badge: "Blassa dyal sma3 sriya, 24/24", h1: "Sahbek li kaysm3ek, f ay wa9t",
+      sub: "Gol li f qalbek bla ma ykhokmo 3lik. MindCare kaysm3ek, kay3awed lik li gelti o kay3awnek tchouf mzyan, b darija, français, l3arbiya wla English.",
+      ph: "Kteb li kat7ess bih...", msg_aria: "Resalatek", send: "Sift", chat_aria: "Hedra m3a MindCare", typing: "MindCare kaykteb…",
+      mic_aria: "Gol resala b sotek", speak_aria: "9ra jawabat b sot 3ali",
+      chip1: "Ana mkhenneq bzaf", chip2: "Bghit nhder chwiya", chip3: "Bghit nrta7", chip4: "Ma9dertch n3es", chip5: "Ana 7zin o bohdi",
+      disclaimer: "MindCare IA dyal sma3 o d3m, ma kaybeddel la tbib la psychologue. F l7ala dyal l'ourgence, ttsel b l'ourgence f blad dyalk.",
+      how_h: "Kifach khdama", how_p1: "Katkteb (wla katgol b sotek) li kat3ich. MindCare kay3awed lik chno gelti, kaysawlek so2al mftou7, o ila bghiti kayqtare7 3lik tmrin sahl dyal tnefous.", how_p2: "Nta li kat7akem: bla diagnostic, bla 7okm, o t9der tbeddel l mawdou3 wla l logha f ay wa9t.",
+      sup_h: "Dem3", sup_p1: "Ila kanti f khatar daba, ttsel b l'ourgence dyal blad dyalk (15 f lmaghrib, 112 f ourouba) wla sir l'ourgence l9rib lik.", sup_p2: "MindCare i9der y3awnek tl9a l kelmat l li kat7ess bihom 9bel ma t7ki m3a chi wa7ed 9rib lik wla m3a tbib.",
+      about_h: "3lina", about_p1: "MindCare howa sahb raqmi kaysm3ek, mkhelle9 bach i3tik lahda o woudou7 f l mach3er. Ma howach jihaz tibbi.", about_p2: "L comptes o l hedra dyal had safha kaybqaw 3and jihazek.",
+      plans_h: "L abonnements dyalna", trial_h: "Jereb MindCare bla flous 3 iyyam !", trial_p: "Men be3d l modda dyal tajriba, khtar l forfait li kay3jbek bach tkemmel tstafed mn MindCare.", trial_s: "Tajriba bla flous: sa3a dyal hedra f nhar, mra we7da l kol mosta3mil.", popular: "L akthar talab", plan_ess: "Essentiel", plan_conf: "Confort", plan_prem: "Premium", cur_per: "DH / chhar", dur_ess: "Sa3a f nhar", dur_conf: "Sa3a o nos f nhar", dur_prem: "Sa3tin f nhar", f_ess1: "Sa3a dyal hedra f nhar m3a MindCare AI.", f_ai: "Wsol yomi l d-dka2 l istinaa3i.", f_mc: "Wsol yomi l MindCare AI.", f_conf1: "Sa3a o nos dyal hedra f nhar.", f_prem1: "Sa3tin dyal hedra f nhar.", f_lang: "Hedra b français, darija, l3arbiya o English.", f_remind: "Tadkirat yawmiya khassa bik.", f_full: "Tajriba kamla dyal hedra.", f_priv: "Blassa dyal sma3 privée.", btn_ess: "Khtar Essentiel", btn_conf: "Khtar Confort", btn_prem: "Khtar Premium", p_ess: "69,99", p_conf: "89,99", p_prem: "109,99", plan_cur: "Forfait dyalek daba", nav_plans: "Abonnement", pend_msg: "Dkhel wla sayeb compte bach tkemmel m3a forfait {p}.", no_pay: "Dfa3 f l'ligne mazal ma kaynch: forfait {p} ma tfa3elch.", pay_wait: "Kanwejhok l dfa3 l amin…", pay_err: "Ma9derna nbdaw dfa3. 3awd jereb mn b3d.", paid_check: "Kan7eqqeq mn dfa3 dyalek…", quota_over: "Safat lik l modda dyal lyoum. Ghadi tjeddd ghedda, wla khtar forfait b modda kter.", trial_used: "Tajriba bla flous salat. Khtar forfait bach tkemmel hedra m3a MindCare.",
+      footer: "© 2026 MindCare, blassa dyal sma3 machi 3lag tibbi.",
+      tab_signup: "Sayeb compte", tab_login: "Connexion", title_signup: "Sayeb compte", title_login: "Connexion", close: "Sedd",
+      lbl_name: "Smiya wla pseudo", lbl_email: "Email", lbl_pass8: "Mot de passe (8 7rouf 3la l9el)", lbl_pass: "Mot de passe",
+      btn_signup: "Sayeb l compte dyali", btn_login: "Dkhel", note: "Démo: l compte kaytsjjel ghir f had navigateur (localStorage), bla serveur.",
+      err_name: "Kteb smiya wla pseudo (2 7rouf 3la l9el).", err_email: "Kteb email s7i7.", err_pw: "Mot de passe khasso ykoun 8 7rouf 3la l9el.",
+      err_dup: "Kayn deja compte b had email. Dkhel mn onglet Connexion.", err_bad: "Email wla mot de passe ghalat.",
+      wel_signup: "Mer7ba bik, {n}. Kan sm3ek: chno kaydour f balek lyoum?", wel_login: "Mer7ba bik mera khra, {n}. Kifach kat7ess lyoum?", wel_out: "Khrejti mn l compte. Ana hna ila bghiti tsm3ni."
+    }
+  };
+  var cur = "fr";
+  function t(k) { var v = T[cur][k]; return v === undefined ? T.fr[k] : v; }
+
+  /* ---------- Chat state (declared early: applyLang touches it) ---------- */
+  var chat = $("chat"), convo = $("convo"), intro = $("intro"), log = $("log"), input = $("msg");
+  var history = [], busy = false, voiceOut = false, authMode = "signup", ready = false;
+
+  function applyLang(code) {
+    cur = T[code] ? code : "fr"; var m = META[cur], h = document.documentElement;
+    h.lang = m.lang; h.dir = m.dir; document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.dataset.i18n); if (el.tagName === "H1") el.removeAttribute("aria-label"); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    document.querySelectorAll("#langMenu [data-lang]").forEach(function (b) { b.setAttribute("aria-checked", b.dataset.lang === cur); });
+    if (ready) { renderAcct(); tab(authMode); }
+    write("mindcare.lang", cur);
+  }
+  applyLang(read("mindcare.lang", "fr"));   // before the headline is split into words
+
+  /* ---------- Reveal choreography ---------- */
+  document.querySelectorAll("[data-split]").forEach(function (el) {
+    var kind = el.getAttribute("data-split") === "heading" ? "h-word" : "s-word";
+    var base = +el.dataset.delay, stagger = +el.dataset.stagger;
+    var words = el.textContent.trim().split(/\s+/);
+    el.textContent = "";
+    words.forEach(function (w, i) {
+      var s = document.createElement("span");
+      s.className = "word " + kind;
+      s.setAttribute("aria-hidden", "true");
+      s.style.transitionDelay = (base + i * stagger) + "ms";
+      s.textContent = w;
+      el.appendChild(s);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(" "));
+    });
+    el.setAttribute("aria-label", words.join(" "));
+  });
+  document.querySelectorAll(".reveal").forEach(function (el) {
+    el.style.transitionDelay = (+el.dataset.delay || 0) + "ms";
+  });
+  function go() { requestAnimationFrame(function () { requestAnimationFrame(function () { document.documentElement.classList.add("go"); }); }); }
+  if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+
+  /* ---------- Language dropdown ---------- */
+  var menu = $("langMenu"), trigger = null, triggers = [$("langBtn"), $("langBtnM")];
+  function openMenu(btn) {
+    trigger = btn; menu.hidden = false;
+    var r = btn.getBoundingClientRect(), w = menu.offsetWidth, left = r.left + r.width / 2 - w / 2;
+    menu.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + "px";
+    menu.style.top = (r.bottom + 8) + "px";
+    menu.style.setProperty("--origin", Math.round(r.left + r.width / 2 - parseFloat(menu.style.left)) + "px top");   // grow from the trigger
+    triggers.forEach(function (b) { b.setAttribute("aria-expanded", b === btn); });
+    menu.querySelector('[aria-checked="true"]').focus();
+  }
+  function closeMenu(refocus) {
+    if (menu.hidden) return;
+    menu.hidden = true; triggers.forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+    if (refocus && trigger) trigger.focus();
+  }
+  triggers.forEach(function (b) { b.addEventListener("click", function () { menu.hidden ? openMenu(b) : closeMenu(); }); });
+  menu.addEventListener("click", function (e) { var b = e.target.closest("[data-lang]"); if (b) { applyLang(b.dataset.lang); closeMenu(true); } });
+  document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target) && !triggers.some(function (b) { return b.contains(e.target); })) closeMenu(); });
+  document.addEventListener("keydown", function (e) {
+    if (menu.hidden) return;
+    if (e.key === "Escape") return closeMenu(true);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      var items = Array.from(menu.querySelectorAll("button")), i = items.indexOf(document.activeElement);
+      items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
+  window.addEventListener("resize", function () { closeMenu(); });
+  window.addEventListener("scroll", function () { closeMenu(); }, { passive: true });
+
+  /* ---------- Accounts (localStorage) ---------- */
+  var USERS = "mindcare.users", SESSION = "mindcare.session";
+  function currentUser() { var u = read(USERS, {}), e = read(SESSION, null); return e && u[e] ? u[e] : null; }
+  function hash(pw, salt) {
+    var data = new TextEncoder().encode(salt + pw);
+    if (window.crypto && crypto.subtle) {
+      return crypto.subtle.digest("SHA-256", data).then(function (b) {
+        return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+      });
+    }
+    return Promise.resolve(btoa(salt + pw));
+  }
+  var acct = $("acctMain"), dlg = $("auth");
+  function renderAcct() {
+    var u = currentUser();
+    acct.textContent = "";
+    function btn(cls, label, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); acct.appendChild(b); }
+    if (u) {
+      var s = document.createElement("span"); s.className = "user";
+      s.innerHTML = "<i aria-hidden='true'></i><b></b>"; s.querySelector("b").textContent = u.name;
+      s.setAttribute("aria-label", t("connected") + u.name);
+      acct.appendChild(s);
+      btn("ghost", t("logout"), function () { write(SESSION, null); renderAcct(); note(t("wel_out")); });
+    } else {
+      btn("pill", t("login"), function () { openAuth("login"); });
+    }
+  }
+  function tab(which) {
+    authMode = which; var login = which === "login";
+    $("tabLogin").setAttribute("aria-selected", login); $("tabSignup").setAttribute("aria-selected", !login);
+    $("loginForm").hidden = !login; $("signupForm").hidden = login;
+    $("authTitle").textContent = t(login ? "title_login" : "title_signup");
+    dlg.querySelectorAll(".err").forEach(function (e) { e.textContent = ""; });
+  }
+  function openAuth(which) { tab(which); if (!dlg.open) dlg.showModal(); (which === "login" ? $("lEmail") : $("sName")).focus(); }
+  $("tabLogin").onclick = function () { tab("login"); };
+  $("tabSignup").onclick = function () { tab("signup"); };
+  $("authClose").onclick = function () { dlg.close(); };
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  function note(text) { if (chat.classList.contains("open")) botSay(text); }   // only when the conversation is visible
+
+  $("signupForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var form = this, name = $("sName").value.trim(), email = $("sEmail").value.trim().toLowerCase(), pw = $("sPass").value;
+    var err = form.querySelector(".err"), users = read(USERS, {});
+    if (name.length < 2) return void (err.textContent = t("err_name"));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return void (err.textContent = t("err_email"));
+    if (pw.length < 8) return void (err.textContent = t("err_pw"));
+    if (users[email]) return void (err.textContent = t("err_dup"));
+    var salt = Math.random().toString(36).slice(2);
+    hash(pw, salt).then(function (h) {
+      users[email] = { name: name, email: email, salt: salt, hash: h }; write(USERS, users); write(SESSION, email);
+      form.reset(); dlg.close(); renderAcct(); note(t("wel_signup").replace("{n}", name));
+    });
+  });
+  $("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var form = this, email = $("lEmail").value.trim().toLowerCase(), pw = $("lPass").value, err = form.querySelector(".err");
+    var u = read(USERS, {})[email];
+    if (!u) return void (err.textContent = t("err_bad"));
+    hash(pw, u.salt).then(function (h) {
+      if (h !== u.hash) return void (err.textContent = t("err_bad"));
+      write(SESSION, email); form.reset(); dlg.close(); renderAcct(); note(t("wel_login").replace("{n}", u.name));
+    });
+  });
+  renderAcct(); tab("signup"); ready = true;
+
+  /* ---------- Subscriptions (the browser never activates a plan or counts time: the server does) ---------- */
+  var PLAN_NAME = { essential: "plan_ess", comfort: "plan_conf", premium: "plan_prem" };
+  var quota = { blocked: false, reason: "", told: false }, planNote = $("planNote"), authPlan = $("authPlan"), pendingPlan = null;
+  function say(k, p) { planNote.textContent = k ? t(k).replace("{p}", p ? t(PLAN_NAME[p]) : "") : ""; }
+  function api(url, body) {
+    var h = { "Content-Type": "application/json" }, tok = read("mindcare.token", null);
+    if (tok) h.Authorization = "Bearer " + tok;
+    return fetch(url, { method: "POST", headers: h, credentials: "include", body: JSON.stringify(body || {}) })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); });
+  }
+  function markCurrent(plan) {
+    document.querySelectorAll("[data-plan]").forEach(function (b) { var on = b.dataset.plan === plan; b.disabled = on; b.setAttribute("aria-disabled", on); });
+    document.querySelectorAll("[data-cur]").forEach(function (b) { b.hidden = b.dataset.cur !== plan; });
+  }
+  function refreshStatus() {
+    var u = currentUser(); markCurrent(null);
+    if (!USAGE_ENDPOINT || !u) { quota.blocked = false; return; }
+    api(USAGE_ENDPOINT + "/status", { email: u.email }).then(function (s) {
+      quota.blocked = s.allowed === false; quota.reason = s.reason || ""; quota.told = false; markCurrent(s.plan || null);
+      if (s.plan && /checkout=success/.test(location.search)) say("");
+    }).catch(function () {});
+  }
+  function quotaBlocks() {
+    if (!quota.blocked) return false;
+    openChat(); botSay(t(quota.reason === "trial_used" ? "trial_used" : "quota_over")); quota.told = true; return true;
+  }
+  function checkout(id, u) {
+    if (!BILLING_ENDPOINT) return say("no_pay", id);
+    say("pay_wait", id);
+    api(BILLING_ENDPOINT + "/checkout", { plan: id, lang: cur, email: u.email, returnUrl: location.origin + location.pathname })
+      .then(function (r) { if (r && typeof r.url === "string" && /^https:\/\//.test(r.url)) location.href = r.url; else throw 0; })
+      .catch(function () { say("pay_err"); });
+  }
+  document.querySelectorAll("[data-plan]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.dataset.plan, u = currentUser();
+      if (u) return checkout(id, u);
+      pendingPlan = id; authPlan.textContent = t("pend_msg").replace("{p}", t(PLAN_NAME[id])); authPlan.hidden = false; openAuth("signup");
+    });
+  });
+  dlg.addEventListener("close", function () {
+    var id = pendingPlan, u = currentUser(); pendingPlan = null; authPlan.hidden = true;
+    if (id && u) { $("pricing").scrollIntoView({ block: "center" }); checkout(id, u); }
+    refreshStatus();
+  });
+  document.querySelectorAll('a[href="#pricing"]').forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault(); var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      $("pricing").scrollIntoView({ behavior: calm ? "auto" : "smooth" }); window.history.replaceState(null, "", "#pricing");
+    });
+  });
+  setInterval(function () {
+    if (!USAGE_ENDPOINT || !currentUser() || !chat.classList.contains("open") || document.hidden) return;
+    api(USAGE_ENDPOINT + "/ping", {}).then(function (s) {
+      quota.blocked = s.allowed === false; quota.reason = s.reason || "";
+      if (quota.blocked && !quota.told) quotaBlocks();
+    }).catch(function () {});
+  }, 30000);
+  refreshStatus();
+  if (/checkout=success/.test(location.search)) { say("paid_check"); [2500, 6000, 12000].forEach(function (ms) { setTimeout(refreshStatus, ms); }); }
+
+  /* ---------- Contextual local engine (no API needed) ----------
+     Every message is classified (keywords in Darija/arabizi, French, Arabic, English), the recent history is read
+     (previous topic, repeated topic, ongoing grief, who was lost), and the reply is composed from parts while
+     avoiding recently used phrasing. */
+  var norm = function (s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC"); };
+  var RX = {
+    crisis: /suicid|me tuer|en finir|envie de mourir|veux mourir|kill myself|end my life|want to die|self.?harm|me faire du mal|bghit nmou?t|n[9q]tel rassi|ma bghitch n3ich|انتحار|انتحر|[اأ]قتل نفسي|[اأ]موت|[اأ]ؤذي نفسي|[اأ]نهي حياتي|بغيت نموت|لا [اأ]ريد العيش/,
+    death: /\bmat\b|\bmatt?\b|mtat|twfa|twaff?a|twfat|deced|deces|\bmort\b|\bmorte\b|est mort|disparu|passed away|\bdied\b|\bdead\b|\bdeath\b|\bgrie[fv]|deuil|funeral|enterr|obseques|r7ma|rahma|yer7m|yr7m|توفي|توفيت|ماتت|مات|وفاة|جنازة|عزاء|رحمها|رحمه|(?:رحلت|رحل)\s*(?:أمي|امي|أبي|ابي)/,
+    loss: /perdu|perdue|\blost\b|fqedt|فقدت|فقدان/,
+    rahma: /r7ma|rahma|yer7m|yr7m|allah y|رحم/,
+    mom: /\bmere\b|maman|\bmom\b|\bmum\b|mother|\bmama\b|\bmma\b|ommi|\bomi\b|oummi|walida|والدتي|أمي|امي|ماما/,
+    dad: /\bpere\b|papa|\bdad\b|father|\bbaba\b|\bbba\b|\bwalid\b|lwalid|والدي|أبي|ابي|بابا/,
+    kin: /grand|jedda|jeddi|\bkhou|\bakh\b|sister|brother|frere|soeur|friend|sahbi|\bmari\b|husband|\bwife\b|zwji|صديق|أخي|أختي|جدتي|جدي|زوجي|زوجتي/,
+    neg: /\bpas\b|\bnot\b|jamais|never|machi|mashi|ma\w*ch\b|ماشي|لا /
+  };
+  var TOPICS = [
+    ["heavy", /ne peux plus|n'en peux plus|cant go on|can't go on|cannot go on|can't take it|unbearable|insupportable|ma9dertch nkml|ma9derch n3awd|ma 3ad 9der|ma9derch nsber|لا أستطيع الاستمرار|لم أعد أحتمل|ما عدت أحتمل|ما قادرش/],
+    ["thanks", /merci|thank|ch?okran|shokran|شكر/],
+    ["calm", /calm|respir|apais|relax|breath|detend|souffl|nrta7|ntrelax|هد[اأ]|هدوء|استرخ|تنفس|رتاح/],
+    ["sleep", /dorm|sommeil|insomni|sleep|n3es|nn3es|نوم|[اأ]رق|[اأ]نام|نعس/],
+    ["vent", /confier|\bvent\b|need to talk|talk to|nhder|n9ol lik|فضفض|[اأ]تحدث|[اأ]تكلم/],
+    ["ask", /nswlk|nsawlk|nsewlk|bghit nsewl|poser une question|ask you|ask something|سؤال|نسولك|نسألك/],
+    ["advice", /que faire|quoi faire|what should i do|what do i do|chno ndir|kifach ndir|ach ndir|ماذا أفعل|شنو ندير|كيف أتصرف/],
+    ["anxiety", /stress|anxi|angoiss|panique|peur|inquiet|nerveu|worr|panic|afraid|khayef|khouf|mkhenn?e[qk]|mkhnk|mqlq|tawattor|توتر|قلق|خوف|خائف|ضغط|مخنوق/],
+    ["lonely", /seul|solitude|lonely|alone|bo7di|bohdi|bo7da|wa7di|b7di|وحيد|وحدة|وحدي/],
+    ["sad", /triste|deprim|vide|pleur|sad|empty|cry|7zin|hzin|7ezn|hezn|dayer|حزن|حزين|بكاء|[اأ]بكي/],
+    ["anger", /colere|enerv|furieu|angry|frustr|ghadban|ghdab|m9ewwed|غضب|غاضب/],
+    ["tired", /deborde|epuis|fatigu|burn.?out|overwhelm|exhaust|tired|3yit|3ayyan|t3ebt|تعب|[اإ]رهاق|مرهق|منهك/],
+    ["work", /travail|boulot|patron|examen|etude|ecole|\bfac\b|\bwork|\bjob\b|\bboss\b|\bexam|study|school|khdma|khedma|9raya|qraya|امتحان|شغل|دراسة|مدير/],
+    ["family", /famille|parents|family|3a2ila|3ayla|walidin|عائلة|أسرة|أهلي|اهلي/],
+    ["relation", /copine|copain|rupture|\bex\b|breakup|girlfriend|boyfriend|partner|7biba|7bibi|khyana|حبيب|خطيب|انفصال/],
+    ["better", /mieux|better|labas|mzyan|bikhir|hamdulah|l7amdolilah|content|heureux|happy|أحسن|بخير|الحمد|سعيد|فرحان/],
+    ["greet", /^(?:(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|salam|slm)\b|مرحبا|السلام|[اأ]هلا)/]
+  ];
+  function detect(text) {
+    var s = norm(text).replace(/mort de rire|dead tired|deadline|dead end/g, ""), o = { s: s, topic: "other", rel: null, rahma: RX.rahma.test(s), short: false };
+    o.rel = RX.mom.test(s) ? "mother" : RX.dad.test(s) ? "father" : RX.kin.test(s) ? "loved" : null;
+    if (RX.crisis.test(s)) { o.topic = "crisis"; return o; }
+    if (RX.death.test(s) || (RX.loss.test(s) && o.rel)) { o.topic = "grief"; return o; }
+    for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i][1].test(s)) { o.topic = TOPICS[i][0]; break; }
+    if ((o.topic === "greet" || o.topic === "thanks") && s.length > 30) o.topic = "other";
+    if (o.topic === "better" && RX.neg.test(s)) o.topic = "sad";
+    o.short = o.topic === "other" && s.split(/\s+/).length <= 3;
+    return o;
+  }
+  function context() {
+    var us = history.filter(function (m) { return m.role === "user"; }).map(function (m) { return detect(m.content); });
+    var now = us.pop() || detect(""), prev = us.slice(-6), depth = 0, grief = null, gTurns = 0, i;
+    for (i = prev.length - 1; i >= 0 && prev[i].topic === now.topic; i--) depth++;
+    prev.forEach(function (d, k) { if (d.topic === "grief") { grief = d; gTurns = prev.length - k; } });
+    return { now: now, last: prev[prev.length - 1] || null, depth: depth, grief: grief, gTurns: gTurns, turn: us.length + 1 };
+  }
+
+  var R = {
+    fr: {
+      crisis: ["Ce que vous vivez compte, et je m’inquiète pour vous. Vous méritez une aide humaine tout de suite : appelez les urgences de votre pays (15 au Maroc, 112 en Europe) ou rendez-vous aux urgences les plus proches. Si vous le pouvez, prévenez une personne de confiance et ne restez pas seul(e). Je reste ici avec vous. Êtes-vous en sécurité en ce moment ?"],
+      crisis2: ["Je suis toujours là, et votre sécurité passe avant tout. Y a-t-il quelqu’un près de vous que vous pouvez appeler ou rejoindre maintenant ? Si vous pensez passer à l’acte, contactez les urgences (15 au Maroc, 112 en Europe) tout de suite."],
+      heavy: ["Cela a l’air vraiment trop lourd à porter, et je vous entends. Vous n’avez pas à tout tenir seul(e). Est-ce que, par moments, vous pensez à vous faire du mal ou à disparaître ? Vous pouvez me le dire sans crainte."],
+      thanks: ["Avec plaisir. Je reste là tant que vous en avez besoin.", "C’est naturel. Si autre chose vous pèse, je suis là."],
+      greet: ["Bonjour, je suis content(e) que vous soyez là. Comment vous sentez-vous en ce moment ?"],
+      greetAgain: ["Re-bonjour. Voulez-vous poursuivre là où nous en étions, ou parler d’autre chose ?"],
+      calm: ["Essayons ensemble : inspirez par le nez en comptant jusqu’à 4, retenez 2 secondes, puis expirez lentement en comptant jusqu’à 6. Répétez cinq fois en relâchant les épaules. Comment vous sentez-vous après ?", "Posons-nous un instant : nommez 3 choses que vous voyez, 2 que vous entendez, 1 que vous sentez sur votre peau. Que remarquez-vous ?"],
+      sleep: ["Les nuits sans sommeil sont épuisantes. Éloigner les écrans une demi-heure avant de dormir et noter ce qui vous préoccupe sur papier peut aider. Qu’est-ce qui occupe votre esprit le soir ?", "Quand le sommeil se dérobe, forcer n’aide pas toujours. Une lumière douce, un souffle lent, et laisser les pensées passer. Depuis combien de temps dormez-vous mal ?"],
+      vent: ["Je suis là, prenez le temps qu’il faut. Il n’y a pas de bonne façon de commencer : dites ce qui vous vient."],
+      ask: ["Bien sûr, posez-moi votre question, je vous écoute."],
+      advice: ["Je n’ai pas de réponse toute faite, mais on peut regarder cela ensemble sans vous presser. Qu’avez-vous déjà essayé, ou qu’est-ce qui vous semble possible, même un tout petit pas ?"],
+      better: ["Cela me fait plaisir à entendre. Qu’est-ce qui vous a aidé(e) aujourd’hui ?"],
+      short: ["Je vous entends, prenez votre temps.", "D’accord. Je reste avec vous."],
+      a_anxiety: ["Ce stress a l’air pesant, et c’est tout à fait compréhensible.", "Je comprends que vous vous sentiez sous tension."],
+      q_anxiety: ["Qu’est-ce qui l’alimente le plus en ce moment ?", "Où ressentez-vous cette tension dans votre corps ?"],
+      t_anxiety: ["Vous n’avez rien à résoudre tout de suite : si cela vous aide, on peut ralentir avec un exercice de respiration. Voulez-vous essayer ?"],
+      a_sad: ["Je suis désolé(e) que vous traversiez cela. Ce que vous ressentez est légitime.", "Merci de me le confier. Vous n’avez pas à porter cela seul(e) ici."],
+      q_sad: ["Voulez-vous me raconter ce qui a fait monter cette tristesse ?", "Depuis quand vous sentez-vous ainsi ?"],
+      t_sad: ["Parfois, nommer un petit moment qui allège un peu, même une minute, aide à tenir. Y en a-t-il eu un récemment ?"],
+      a_lonely: ["Se sentir seul(e) avec tout cela est difficile, et vous avez bien fait de l’écrire ici."],
+      q_lonely: ["Y a-t-il une personne, même une seule, à qui vous aimeriez vous confier ?"],
+      a_anger: ["On dirait que quelque chose vous a vraiment touché(e). La colère signale souvent une limite franchie."],
+      q_anger: ["Que s’est-il passé exactement ?"],
+      a_tired: ["Vous semblez porter beaucoup en ce moment, et la fatigue le montre."],
+      q_tired: ["Quelle serait la seule chose qui pourrait vous alléger aujourd’hui ?"],
+      t_tired: ["Un vrai repos, même court, compte : cinq minutes sans écran ni tâche. Qu’est-ce qui vous ressourçait d’habitude ?"],
+      a_work: ["Le travail ou les études peuvent peser lourd, surtout quand la pression s’accumule."],
+      q_work: ["Qu’est-ce qui vous pèse le plus : la charge, les personnes ou la peur de mal faire ?"],
+      a_family: ["La famille touche à ce qu’il y a de plus sensible, et ce n’est jamais simple."],
+      q_family: ["Que s’est-il passé avec vos proches, et comment l’avez-vous vécu ?"],
+      a_relation: ["Les relations peuvent faire très mal quand elles nous bousculent."],
+      q_relation: ["Comment vous sentez-vous par rapport à cette personne, là, maintenant ?"],
+      a_other: ["Je vous suis.", "Merci de partager cela."],
+      q_other: ["Pouvez-vous m’en dire un peu plus ?", "Qu’est-ce que cela provoque en vous, là, maintenant ?", "Qu’aimeriez-vous que cette conversation vous apporte ?"],
+      g_mother: ["Je suis profondément désolé(e) pour la perte de votre mère. Perdre sa maman est l’une des douleurs les plus grandes qui soient."],
+      g_father: ["Je suis profondément désolé(e) pour la perte de votre père. Cette absence peut laisser un vide immense."],
+      g_loved: ["Je suis vraiment désolé(e) pour votre perte. Perdre quelqu’un que l’on aime bouleverse tout."],
+      g_space: ["Il n’y a rien à faire ni à ressentir « comme il faut » : pleurer, se taire, être en colère ou engourdi(e), tout cela fait partie du deuil, et vous pouvez prendre tout le temps nécessaire."],
+      g_lean: ["Si vous le pouvez, entourez-vous de personnes de confiance, famille ou amis, et si la douleur devient trop lourde (sommeil, appétit, envie de disparaître), un médecin, un psychologue ou un service d’écoute près de chez vous peut vous soutenir."],
+      g_follow: ["Je suis là, sans rien attendre de vous. Il n’y a pas de rythme à suivre dans le chagrin.", "Merci de me faire confiance avec cette douleur. Vous n’avez pas à aller mieux vite.", "Ce que vous ressentez a sa place ici, quelle que soit sa forme."],
+      g_ask_mother: ["Si vous en avez envie, parlez-moi d’elle : de ce qui vous manque ou d’un souvenir. Sinon, nous pouvons simplement rester là."],
+      g_ask_father: ["Si vous en avez envie, parlez-moi de lui : de ce qui vous manque ou d’un souvenir. Sinon, nous pouvons simplement rester là."],
+      g_ask_loved: ["Si vous en avez envie, parlez-moi de cette personne, ou de ce moment-ci. Sinon, je reste simplement avec vous."]
+    },
+    en: {
+      crisis: ["What you’re going through matters, and I’m worried about you. You deserve human help right now: please call your local emergency number or go to the nearest emergency room. If you can, tell someone you trust and try not to be alone. I’m staying right here with you. Are you safe at this moment?"],
+      crisis2: ["I’m still here, and your safety comes first. Is there someone near you that you can call or go to right now? If you feel you might act on these thoughts, please contact emergency services immediately."],
+      heavy: ["That sounds like far too much to carry, and I hear you. You don’t have to hold it all alone. Do you sometimes think about hurting yourself or not being here? You can tell me honestly."],
+      thanks: ["You’re welcome. I’m here for as long as you need.", "Of course. If something else weighs on you, I’m here."],
+      greet: ["Hello, I’m glad you’re here. How are you feeling right now?"],
+      greetAgain: ["Hi again. Would you like to continue where we left off, or talk about something else?"],
+      calm: ["Let’s try this together: breathe in through your nose for 4, hold for 2, then breathe out slowly for 6. Repeat five times and let your shoulders drop. How do you feel afterwards?", "Let’s ground ourselves: name 3 things you see, 2 you hear and 1 you feel on your skin. What do you notice?"],
+      sleep: ["Sleepless nights are exhausting. Putting screens away half an hour before bed and writing down what’s on your mind can help. What tends to fill your head at night?", "When sleep won’t come, forcing it rarely helps. Try soft light, slow breaths and letting thoughts drift by. How long has sleep been difficult?"],
+      vent: ["I’m here, take all the time you need. There’s no right way to begin: say whatever comes up."],
+      ask: ["Of course, go ahead and ask me anything. I’m listening."],
+      advice: ["I don’t have a ready-made answer, but we can look at it together without rushing. What have you already tried, or what feels possible, even a tiny step?"],
+      better: ["I’m glad to hear that. What helped you today?"],
+      short: ["I hear you, take your time.", "Okay. I’m staying with you."],
+      a_anxiety: ["That sounds like a lot of stress, and it makes sense.", "I hear how tense you feel."],
+      q_anxiety: ["What’s feeding it the most right now?", "Where do you feel it in your body?"],
+      t_anxiety: ["You don’t have to solve anything this minute. If it helps, we can slow down with a breathing exercise. Want to try?"],
+      a_sad: ["I’m sorry you’re going through this. What you feel is valid.", "Thank you for trusting me with that. You don’t have to carry it alone here."],
+      q_sad: ["Would you like to tell me what brought this sadness on?", "How long have you felt this way?"],
+      t_sad: ["Sometimes naming one small moment that eased things, even for a minute, helps. Has there been one lately?"],
+      a_lonely: ["Feeling alone with all of this is hard, and I’m glad you wrote it here."],
+      q_lonely: ["Is there one person, even just one, you’d like to open up to?"],
+      a_anger: ["It sounds like something really hit a nerve. Anger often points to a boundary being crossed."],
+      q_anger: ["What exactly happened?"],
+      a_tired: ["You sound like you’re carrying a lot, and the tiredness shows it."],
+      q_tired: ["What’s one thing that could lighten the load today?"],
+      t_tired: ["Real rest counts, even a short one: five minutes without screens or tasks. What used to recharge you?"],
+      a_work: ["Work or studies can weigh heavily, especially when pressure builds up."],
+      q_work: ["What weighs on you most: the workload, the people, or the fear of failing?"],
+      a_family: ["Family touches the most sensitive places, and it’s never simple."],
+      q_family: ["What happened with your loved ones, and how did it feel?"],
+      a_relation: ["Relationships can hurt deeply when they shake us."],
+      q_relation: ["How do you feel about this person, right now?"],
+      a_other: ["I’m following you.", "Thank you for sharing that."],
+      q_other: ["Can you tell me a little more?", "What does it stir up in you right now?", "What would you like this conversation to give you?"],
+      g_mother: ["I’m so deeply sorry about the loss of your mother. Losing a mom is one of the greatest pains there is."],
+      g_father: ["I’m so deeply sorry about the loss of your father. That absence can leave an enormous void."],
+      g_loved: ["I’m truly sorry for your loss. Losing someone you love shakes everything."],
+      g_space: ["There’s no right way to feel or act: crying, silence, anger or numbness are all part of grief, and you can take all the time you need."],
+      g_lean: ["If you can, stay close to people you trust, family or friends, and if the pain becomes too heavy (sleep, appetite, wishing to disappear), a doctor, a therapist or a local support service can help."],
+      g_follow: ["I’m here, expecting nothing from you. Grief has no schedule.", "Thank you for trusting me with this pain. You don’t have to feel better quickly.", "Whatever you feel has a place here, in any shape."],
+      g_ask_mother: ["If you’d like, tell me about her: what you miss, or a memory. Otherwise we can simply stay here."],
+      g_ask_father: ["If you’d like, tell me about him: what you miss, or a memory. Otherwise we can simply stay here."],
+      g_ask_loved: ["If you’d like, tell me about this person, or about this moment. Otherwise I’ll simply stay with you."]
+    },
+    ar: {
+      crisis: ["ما تمرّ به مهم، وأنا قلق عليك. تستحق مساعدة بشرية الآن: اتصل بالطوارئ في بلدك (15 في المغرب، 112 في أوروبا) أو توجّه إلى أقرب قسم طوارئ. وإن استطعت، أخبر شخصًا تثق به ولا تبقَ وحدك. أنا هنا معك. هل أنت في أمان الآن؟"],
+      crisis2: ["ما زلت هنا، وسلامتك أهم شيء. هل يوجد شخص قريب يمكنك الاتصال به أو الذهاب إليه الآن؟ وإن شعرت أنك قد تؤذي نفسك فاتصل بالطوارئ فورًا (15 في المغرب)."],
+      heavy: ["يبدو هذا أثقل من أن يُحتمل، وأنا أسمعك. لست مضطرًا لحمل كل شيء وحدك. هل تراودك أحيانًا أفكار بإيذاء نفسك أو بألا تكون هنا؟ يمكنك أن تخبرني بصراحة."],
+      thanks: ["على الرحب والسعة. أنا هنا ما دمت تحتاجني.", "بكل سرور. وإن كان شيء آخر يثقل عليك فأنا هنا."],
+      greet: ["مرحبًا، سعيد بوجودك هنا. كيف تشعر الآن؟"],
+      greetAgain: ["أهلًا مجددًا. هل تود أن نكمل من حيث توقفنا أم نتحدث في شيء آخر؟"],
+      calm: ["لنجرّب معًا: خذ شهيقًا من أنفك وعدّ إلى 4، ثم احبس نفسك ثانيتين، وازفر ببطء وعدّ إلى 6. كرّر ذلك خمس مرات وأرخِ كتفيك. كيف تشعر بعد ذلك؟", "لنثبّت أنفسنا لحظة: سمِّ 3 أشياء تراها، وشيئين تسمعهما، وشيئًا تحسّه على جلدك. ماذا تلاحظ؟"],
+      sleep: ["الليالي بلا نوم مُرهقة. قد يفيدك إبعاد الشاشات نصف ساعة قبل النوم وكتابة ما يشغل بالك على ورقة. ما الذي يشغل بالك في الليل؟", "عندما يهرب النوم، لا يفيد الإجبار غالبًا. جرّب ضوءًا خافتًا وأنفاسًا بطيئة ودع الأفكار تمرّ. منذ متى والنوم صعب؟"],
+      vent: ["أنا هنا، خذ وقتك. لا توجد طريقة صحيحة للبدء: قل ما يخطر ببالك."],
+      ask: ["بالطبع، تفضّل اسألني، أنا أصغي إليك."],
+      advice: ["ليس لدي جواب جاهز، لكن يمكننا النظر فيه معًا دون استعجال. ما الذي جرّبته أو ما الخطوة الصغيرة التي تبدو ممكنة؟"],
+      better: ["يسعدني سماع ذلك. ما الذي ساعدك اليوم؟"],
+      short: ["أسمعك، خذ وقتك.", "حسنًا. أنا باقٍ معك."],
+      a_anxiety: ["يبدو أن هذا التوتر ثقيل عليك، وهذا مفهوم تمامًا.", "أفهم أنك تشعر بالضغط."],
+      q_anxiety: ["ما الذي يزيده أكثر الآن؟", "في أي مكان من جسدك تشعر بهذا التوتر؟"],
+      t_anxiety: ["لست مضطرًا لحل شيء الآن. إن أحببت يمكننا التمهّل بتمرين تنفّس. هل تود المحاولة؟"],
+      a_sad: ["يؤسفني أنك تمرّ بهذا. ما تشعر به مشروع.", "شكرًا لأنك وثقت بي. لست مضطرًا لحمله وحدك."],
+      q_sad: ["هل تود أن تخبرني بما أدى إلى هذا الحزن؟", "منذ متى تشعر هكذا؟"],
+      t_sad: ["أحيانًا يفيد أن نتذكر لحظة صغيرة خفّفت عنا ولو دقيقة. هل حدثت لحظة كهذه مؤخرًا؟"],
+      a_lonely: ["الشعور بالوحدة مع كل هذا صعب، وأحسنت بكتابته هنا."],
+      q_lonely: ["هل هناك شخص واحد، ولو واحد، تود أن تفتح له قلبك؟"],
+      a_anger: ["يبدو أن شيئًا ما أصابك بعمق. الغضب غالبًا يدل على حدٍّ تم تجاوزه."],
+      q_anger: ["ماذا حدث بالضبط؟"],
+      a_tired: ["يبدو أنك تحمل الكثير الآن، والتعب يدل على ذلك."],
+      q_tired: ["ما الشيء الواحد الذي قد يخفف عنك اليوم؟"],
+      t_tired: ["الراحة الحقيقية مهمة ولو قصيرة: خمس دقائق دون شاشة أو مهام. ما الذي كان يعيد إليك طاقتك عادةً؟"],
+      a_work: ["العمل أو الدراسة قد يثقلان الكاهل، خصوصًا حين يتراكم الضغط."],
+      q_work: ["ما الأكثر ثقلًا عليك: الكمّ، أم الأشخاص، أم الخوف من الفشل؟"],
+      a_family: ["العائلة تمسّ أكثر الأماكن حساسية، وليس الأمر سهلًا أبدًا."],
+      q_family: ["ماذا حدث مع أهلك، وكيف عشت ذلك؟"],
+      a_relation: ["العلاقات قد تؤلم كثيرًا حين تهزّنا."],
+      q_relation: ["كيف تشعر تجاه هذا الشخص الآن؟"],
+      a_other: ["أنا معك.", "شكرًا لمشاركتي هذا."],
+      q_other: ["هل تستطيع أن تخبرني بالمزيد؟", "ماذا يثير فيك ذلك الآن؟", "ماذا تود أن تقدّمه لك هذه المحادثة؟"],
+      g_mother: ["أعزّيك من قلبي في فقد والدتك. فقدان الأم من أكبر الأوجاع."],
+      g_father: ["أعزّيك من قلبي في فقد والدك. غيابه قد يترك فراغًا هائلًا."],
+      g_loved: ["أعزّيك من قلبي في فقدك. فقد من نحب يهزّ كل شيء."],
+      g_space: ["لا توجد طريقة «صحيحة» للشعور: البكاء أو الصمت أو الغضب أو الخدر كلها جزء من الحزن، وخذ كل الوقت الذي تحتاجه."],
+      g_lean: ["إن استطعت فاقترب ممن تثق بهم من العائلة والأصدقاء، وإن صار الألم أثقل من اللازم (النوم، الشهية، تمنّي الاختفاء) فيمكن لطبيب أو أخصائي نفسي أو خدمة دعم قريبة منك أن تساندك."],
+      g_follow: ["أنا هنا ولا أطلب منك شيئًا. ليس للحزن جدول زمني.", "شكرًا لأنك ائتمنتني على هذا الألم. لست مضطرًا لأن تتحسن بسرعة.", "كل ما تشعر به له مكان هنا، بأي شكل كان."],
+      g_ask_mother: ["إن أحببت، حدّثني عنها: عمّا تشتاق إليه أو عن ذكرى. وإلا فيمكننا أن نبقى هنا معًا."],
+      g_ask_father: ["إن أحببت، حدّثني عنه: عمّا تشتاق إليه أو عن ذكرى. وإلا فيمكننا أن نبقى هنا معًا."],
+      g_ask_loved: ["إن أحببت، حدّثني عن هذا الشخص أو عن هذه اللحظة. وإلا فسأبقى معك فحسب."]
+    },
+    dr: {
+      crisis: ["Li katmerr bih mohim bzaf, o ana khayef 3lik. Khassek mosa3ada men nas daba: ttsel b l'ourgence (15 f lmaghrib, 112 f ourouba) wla sir l'ourgence l9rib lik. Ila 9derti, 3lem chi wa7ed katitiq fih o ma tbqach wa7dek. Ana hna m3ak. Wach nta f aman daba?"],
+      crisis2: ["Mazal ana hna, o salamtek hiya l'awla. Wach kayn chi wa7ed 9rib lik t9der tconectih wla tmchi 3ndo daba? Ila 7ssiti rassek ghadi t2dih, ttsel b l'ourgence (15) daba."],
+      heavy: ["Kayban li hadchi tqil bzaf 3lik, o kansm3ek. Ma khassekch tchilou wa7dek. Wach kay3ti lik l7al b3d lmarrat tfekker t2di rassek wla tkhtefi? T9der t9olha lia b sraha."],
+      thanks: ["Bla jmil, ana hna ma bghiti.", "Mrehba. Ila kayn chi 7aja okhra tqila 3lik, ana hna."],
+      greet: ["Salam, mer7ba bik! Kifach kat7ess daba?"],
+      greetAgain: ["Salam mera khra. Bghiti nkmlou men fin wqefna wla nhdro f chi 7aja okhra?"],
+      calm: ["Yallah njerrbou b3ad: dkhel nefes men mnkherek f 4 tawani, 7bess 2, o khrej b chwiya f 6. 3awed 5 merrat o hbbet ktafek. Kifach wlat l7ala men b3d?", "Nrtahou chwiya: gol lia 3 d l7wayj li kat chof, 2 li kat sm3, o 7aja wa7da kat7ess biha 3la jildek. Chno lahdti?"],
+      sleep: ["Lyali bla n3as katt3eb bzaf. Jerreb tb3ed tilifon b nos sa3a 9bel ma tn3es o kteb 3la wra9a chno kayfekker fik. Chno kaydour f balek f lil?", "Ila n3as hareb, ma kaynfa3ch tforci. Dwe khfif, tnefes b chwiya o khelli l afkar tmchi. Men imta nta ma kat n3esch mzyan?"],
+      vent: ["Ana hna, khod wa9tek. Ma kayn 7ta tari9a ghalta bach tbda: gol li jak f balek."],
+      ask: ["Akid, tfeddel sewlni, kan sm3ek."],
+      advice: ["Ma 3andich jawab jahez, walakin n9dro nchoufouh b3ad bla ma nesta3jlou. Chno jerrebti nta, wla achno kayban lik mumkin, wlew f khotwa sghira?"],
+      better: ["Ferhet bik. Chno li 3awnek lyoum?"],
+      short: ["Kansm3ek, khod wa9tek.", "Wakha. Ana m3ak."],
+      a_anxiety: ["Kanfhem belli had stress tqil 3lik, o hadchi tabi3i.", "Kayban lia belli mtawter bzaf."],
+      q_anxiety: ["Chno li kaytiqel 3lik bzaf daba?", "Fin kat7ess b had tawattor f jismek?"],
+      t_anxiety: ["Ma khassekch t7ell kolchi daba. Ila bghiti n9dro nhbtou b tmrin dyal tnefous. Bghiti njerrbouh?"],
+      a_sad: ["Mt2assef 3la li katmerr bih. Li kat7ess bih 3adi.", "Chokran 3la tiqa. Ma khassekch tchil hadchi wa7dek hna."],
+      q_sad: ["Bghiti t7ki lia chno wqe3 o jab had l7zn?", "Men imta nta kat7ess hakka?"],
+      t_sad: ["Wa7ed lmarra kay3awen nfekkro f lahda sghira khfefat 3lina wlew dqiqa. Wach kant chi wa7da mou5erran?"],
+      a_lonely: ["Safi sa3b t7ess rassek wa7dek m3a kolchi, o 7senti li ktebti hadchi hna."],
+      q_lonely: ["Wach kayn chi wa7ed, wlew wa7ed, li bghiti tfth lih qalbek?"],
+      a_anger: ["Kayban belli chi 7aja jer7atek bzaf. L ghadab kaybayen ila chi 7edd t3adda 3la 7e9ek."],
+      q_anger: ["Chno wqe3 bdbt?"],
+      a_tired: ["Kayban lia belli kat7mel bzaf daba, o t3eb kaybayn."],
+      q_tired: ["Achno l 7aja lwa7da li t9der t7iyd 3lik lyoum?"],
+      t_tired: ["Rra7a s7i7a mohima wlew 9sira: 5 d d9ayeq bla tilifon wla khedma. Chno kan kay3awnek tchari lyoum 9bel?"],
+      a_work: ["Lkhedma wla l9raya imken ytqlou bzaf, khasa ila t7ssal l'pression."],
+      q_work: ["Chno li tqil 3lik akter: l7mel, nas, wla lkhouf men lfchal?"],
+      a_family: ["L3a2ila kat touch 7ssas blayes, o machi abadan sahla."],
+      q_family: ["Chno wqe3 m3a ahlek, o kifach 3ichti hadchi?"],
+      a_relation: ["Lta3alo9at imken ywj3ou bzaf ila hezzouna."],
+      q_relation: ["Kifach kat7ess tjah had chakhs daba?"],
+      a_other: ["Kan tab3ek.", "Chokran 3la had lhedra."],
+      q_other: ["T9der t9ol lia chwiya bzaf?", "Chno kayw9e3 fik daba?", "Ana m3ak. Chno bghiti had lhedra tfidek?"],
+      g_mother: ["Ta3azi l7arra f mama dyalek. Allah yer7mha. Fe9d lwalida men akbar l'awja3 li kaynin."],
+      g_father: ["Ta3azi l7arra f bak. Allah yer7mou. Ghiabou imken ykhelli fragh kbir."],
+      g_loved: ["Ta3azi l7arra f li fqedti. Fe9d chi wa7ed kan7ebbouh kay7rrek kolchi."],
+      g_space: ["Ma kayn 7ta tari9a \"s7i7a\" bach t7ess: l bka, s sokout, l ghadab wla lkhdar, kolchi mn l7zn, o khod l wa9t li bghiti."],
+      g_lean: ["Ila 9derti, 9arreb l nas li kat tiq fihom men l3a2ila o s7ab, o ila wlat l'awja3 tqila bzaf (n3as, chhiya, tmenni tkhtefi) tbib wla psychologue wla blassa dyal dem3 9riba lik imken y3awnouk."],
+      g_follow: ["Ana hna, ma kan tlob mnek walo. L7zn ma 3ndo ta9wim.", "Chokran 3la tiqa f had l'alam. Ma khassekch tdwi b sor3a.", "Li kat7ess bih 3ndo blasto hna, b ay chekl."],
+      g_ask_mother: ["Ila bghiti, 7di lia 3liha: chno kat tchtaq lih wla chi dikra. Wla n9dro nb9aw hna ghir b3ad."],
+      g_ask_father: ["Ila bghiti, 7di lia 3lih: chno kat tchtaq lih wla chi dikra. Wla n9dro nb9aw hna ghir b3ad."],
+      g_ask_loved: ["Ila bghiti, 7di lia 3la had chakhs wla 3la had lhdt. Wla ghadi nb9a m3ak ghir."]
+    }
+  };
+
+  var recent = {};
+  function pool(k) { return R[cur][k] || R.fr[k] || []; }
+  function pick(k) {
+    var p = pool(k); if (!p.length) return "";
+    var r = recent[k] = recent[k] || [], ok = [], i;
+    for (i = 0; i < p.length; i++) if (r.indexOf(i) < 0) ok.push(i);
+    if (!ok.length) { r.length = 0; for (i = 0; i < p.length; i++) ok.push(i); }
+    var j = ok[Math.floor(Math.random() * ok.length)];
+    r.push(j); if (r.length > Math.max(1, p.length - 1)) r.shift();
+    return p[j];
+  }
+  function botTexts(n) { return history.filter(function (m) { return m.role === "assistant"; }).slice(-n).map(function (m) { return m.content; }); }
+
+  function compose(c) {
+    var d = c.now, tp = d.topic, parts = [], rel = d.rel || (c.grief && c.grief.rel) || "loved";
+    var relKey = rel === "mother" ? "mother" : rel === "father" ? "father" : "loved";
+    var inGrief = !!c.grief && ["other", "sad", "lonely", "tired", "anxiety", "thanks", "short", "better"].indexOf(tp) >= 0;
+    if (tp === "crisis") return { text: pick(c.last && c.last.topic === "crisis" ? "crisis2" : "crisis"), crisis: true };
+    if (tp === "grief" || inGrief) {
+      var rahma = (d.rahma || (c.grief && c.grief.rahma)) && (cur === "dr" || cur === "ar");
+      if (tp === "grief" && !c.grief) {
+        if (rahma) parts.push(cur === "ar" ? (relKey === "father" ? "رحمه الله." : "رحمها الله.") : (relKey === "father" ? "Allah yer7mou." : "Allah yer7mha."));
+        parts.push(pick("g_" + relKey), pick("g_space"), pick("g_lean"), pick("g_ask_" + relKey));
+      } else {
+        parts.push(pick("g_follow"), pick("g_ask_" + relKey));
+        if (c.gTurns % 3 === 0) parts.push(pick("g_lean"));
+      }
+      return { text: parts.join(" ") };
+    }
+    if (tp === "greet" && c.turn > 1) tp = "greetAgain";
+    if (["heavy", "thanks", "greet", "greetAgain", "calm", "sleep", "vent", "ask", "advice", "better"].indexOf(tp) >= 0) return { text: pick(tp) };
+    if (!pool("a_" + tp).length) tp = "other";
+    if (d.short && c.last && pool("q_" + c.last.topic).length && c.last.topic !== "grief") return { text: pick("short") + " " + pick("q_" + c.last.topic) };
+    parts.push(pick("a_" + tp));
+    parts.push(c.depth >= 1 && pool("t_" + tp).length ? pick("t_" + tp) : pick("q_" + tp));
+    return { text: parts.join(" ") };
+  }
+  function localReply() {
+    var c = context(), seen = botTexts(6), out, n = 0;
+    do { out = compose(c); n++; } while (seen.indexOf(out.text) >= 0 && n < 6 && !out.crisis);
+    if (seen.indexOf(out.text) >= 0 && !out.crisis) out.text += " " + pick("q_other");
+    return out;
+  }
+
+
+  /* ---------- Chat UI ---------- */
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function toBottom() { log.scrollTo({ top: log.scrollHeight, behavior: reduce ? "auto" : "smooth" }); }
+  function add(text, who) {
+    var d = document.createElement("div"); d.className = "msg " + who; d.textContent = text;
+    log.appendChild(d); toBottom(); return d;
+  }
+  // AI replies fade in word by word. All words are laid out from the start, so the bubble never resizes mid-reply.
+  function reveal(text) {
+    var d = document.createElement("div"); d.className = "msg ai";
+    var words = text.split(" "), spans = words.map(function (w, i) {
+      var sp = document.createElement("span"); sp.className = "w"; sp.textContent = w; d.appendChild(sp);
+      if (i < words.length - 1) d.appendChild(document.createTextNode(" "));
+      return sp;
+    });
+    log.appendChild(d); toBottom();
+    if (reduce) { spans.forEach(function (sp) { sp.classList.add("on"); }); return Promise.resolve(); }
+    return new Promise(function (done) {
+      var i = 0;
+      (function step() { if (i < spans.length) { spans[i++].classList.add("on"); toBottom(); setTimeout(step, 30 + Math.random() * 25); } else done(); })();
+    });
+  }
+  function botSay(text) { history.push({ role: "assistant", content: text }); speak(text); return reveal(text); }
+
+  // First message: badge/headline/subtitle fade and collapse while the chat widens and grows to fill the area.
+  function openChat() {
+    if (chat.classList.contains("open")) return;
+    intro.style.maxHeight = intro.scrollHeight + "px";   // explicit start value so max-height can animate to 0
+    intro.classList.add("leaving");
+    convo.inert = false;
+    void intro.offsetHeight;                              // commit the start values, then animate
+    intro.classList.add("gone");
+    $("column").classList.add("wide"); chat.classList.add("open");
+    setTimeout(function () { intro.hidden = true; toBottom(); }, 700);
+  }
+
+  function systemPrompt() { return SYSTEM_PROMPT + " Réponds uniquement en : " + META[cur].ai + "."; }
+  function callApi(url, headers, body, extract) {
+    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, API_TIMEOUT_MS) : null;
+    return fetch(url, { method: "POST", headers: headers, body: body, signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(extract)
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+  function viaEndpoint() {
+    return callApi(BACKEND_ENDPOINT, { "Content-Type": "application/json" }, JSON.stringify({ lang: cur, system: systemPrompt(), messages: history.slice(-12) }), function (j) { return j && j.reply; });
+  }
+  function viaGemini() {
+    var msgs = history.slice(-12); while (msgs.length && msgs[0].role !== "user") msgs.shift();   // Gemini wants a user turn first
+    var body = {
+      systemInstruction: { parts: [{ text: systemPrompt() }] },
+      contents: msgs.map(function (m) { return { role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }; }),
+      generationConfig: { temperature: 0.9, maxOutputTokens: 320 }
+    };
+    return callApi(GEMINI_ENDPOINT.replace("{model}", encodeURIComponent(GEMINI_MODEL)), { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY }, JSON.stringify(body),
+      function (j) { return j.candidates[0].content.parts.map(function (p) { return p.text || ""; }).join("").trim(); });
+  }
+  function respond() {
+    var local = localReply(), wait = new Promise(function (r) { setTimeout(r, 700 + Math.random() * 500); });
+    var useApi = !local.crisis && (BACKEND_ENDPOINT || GEMINI_API_KEY) && navigator.onLine !== false;   // crisis message is always the built-in one
+    if (!useApi) return wait.then(function () { return local.text; });
+    var remote = (BACKEND_ENDPOINT ? viaEndpoint() : viaGemini()).catch(function () { return null; });   // any failure falls back silently
+    return Promise.all([remote, wait]).then(function (r) {
+      var txt = r[0] && String(r[0]).trim();
+      return txt && botTexts(3).indexOf(txt) < 0 ? txt : local.text;
+    });
+  }
+  function send(text) {
+    text = text.trim(); if (!text || busy || quotaBlocks()) return;
+    busy = true; openChat();
+    add(text, "me"); history.push({ role: "user", content: text }); input.value = "";   // user message first, always kept
+    var typing = add("", "ai"); typing.classList.add("typing"); typing.innerHTML = "<span></span><span></span><span></span>"; typing.setAttribute("aria-label", t("typing"));
+    respond().then(function (reply) { typing.remove(); return botSay(reply); }).finally(function () { busy = false; input.focus({ preventScroll: true }); });
+  }
+  $("composer").addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
+  $("chips").addEventListener("click", function (e) { if (e.target.classList.contains("chip")) send(e.target.textContent); });
+
+  /* ---------- Voice (Web Speech API, only if supported) ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  if (SR) {
+    var mic = $("mic"); mic.hidden = false;
+    mic.addEventListener("click", function () {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = META[cur].sr; rec.interimResults = true;
+      rec.onstart = function () { mic.setAttribute("aria-pressed", "true"); };
+      rec.onresult = function (e) { input.value = Array.from(e.results).map(function (r) { return r[0].transcript; }).join(" "); };
+      rec.onend = function () { mic.setAttribute("aria-pressed", "false"); rec = null; if (input.value.trim()) send(input.value); };
+      rec.onerror = function () { rec = null; mic.setAttribute("aria-pressed", "false"); };
+      rec.start();
+    });
+  }
+  if ("speechSynthesis" in window) {
+    var sp = $("speak"); sp.hidden = false;
+    sp.addEventListener("click", function () {
+      voiceOut = !voiceOut; sp.setAttribute("aria-pressed", voiceOut);
+      if (!voiceOut) speechSynthesis.cancel();
+    });
+  }
+  function speak(text) {
+    if (!voiceOut || !("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text); u.lang = META[cur].tts; u.rate = 0.95; speechSynthesis.speak(u);
+  }
+})();
+</script>
+
+<!-- Fluid simulation engine -->
+<script>
+function fluidSimulation(canvas) {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+
+    let config = {
+        SIM_RESOLUTION: 200,
+        DYE_RESOLUTION: 512,
+        DENSITY_DISSIPATION: 0.958, // trails fade so idle swirls stay dynamic, not saturated
+        VELOCITY_DISSIPATION: 0.96,
+        PRESSURE_DISSIPATION: 0.8,
+        PRESSURE_ITERATIONS: 20,
+        CURL: 42,                   // extra swirl for the marbled look
+        SPLAT_RADIUS: 0.22,         // fatter ink blobs
+        SHADING: true,
+        COLORFUL: true,
+        PAUSED: false,
+        BACK_COLOR: { r: 4, g: 5, b: 12 }, // deep near-black base (immersive)
+        TRANSPARENT: false,
+        BLOOM: false,
+        BLOOM_ITERATIONS: 8,
+        BLOOM_RESOLUTION: 256,
+        BLOOM_INTENSITY: 0.8,
+        BLOOM_THRESHOLD: 0.8,
+        BLOOM_SOFT_KNEE: 0.7
+    }
+
+    function pointerPrototype() {
+        this.id = -1;
+        this.x = 0;
+        this.y = 0;
+        this.dx = 0;
+        this.dy = 0;
+        this.down = false;
+        this.moved = false;
+        this.color = [30, 0, 300];
+    }
+
+    let pointers = [];
+    let splatStack = [];
+    let bloomFramebuffers = [];
+    pointers.push(new pointerPrototype());
+
+    const { gl, ext } = getWebGLContext(canvas);
+
+    if (isMobile())
+        config.SHADING = false;
+    if (!ext.supportLinearFiltering) {
+        config.SHADING = false;
+        config.BLOOM = false;
+    }
+
+    function getWebGLContext(canvas) {
+        const params = { alpha: true, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false };
+
+        let gl = canvas.getContext('webgl2', params);
+        const isWebGL2 = !!gl;
+        if (!isWebGL2)
+            gl = canvas.getContext('webgl', params) || canvas.getContext('experimental-webgl', params);
+
+        let halfFloat;
+        let supportLinearFiltering;
+        if (isWebGL2) {
+            gl.getExtension('EXT_color_buffer_float');
+            supportLinearFiltering = gl.getExtension('OES_texture_float_linear');
+        } else {
+            halfFloat = gl.getExtension('OES_texture_half_float');
+            supportLinearFiltering = gl.getExtension('OES_texture_half_float_linear');
+        }
+
+        gl.clearColor(0.0, 0.0, 0.0, 1.0);
+
+        const halfFloatTexType = isWebGL2 ? gl.HALF_FLOAT : halfFloat.HALF_FLOAT_OES;
+        let formatRGBA;
+        let formatRG;
+        let formatR;
+
+        if (isWebGL2) {
+            formatRGBA = getSupportedFormat(gl, gl.RGBA16F, gl.RGBA, halfFloatTexType);
+            formatRG = getSupportedFormat(gl, gl.RG16F, gl.RG, halfFloatTexType);
+            formatR = getSupportedFormat(gl, gl.R16F, gl.RED, halfFloatTexType);
+        }
+        else {
+            formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+            formatRG = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+            formatR = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+        }
+
+        return {
+            gl,
+            ext: {
+                formatRGBA,
+                formatRG,
+                formatR,
+                halfFloatTexType,
+                supportLinearFiltering
+            }
+        };
+    }
+
+    function getSupportedFormat(gl, internalFormat, format, type) {
+        if (!supportRenderTextureFormat(gl, internalFormat, format, type)) {
+            switch (internalFormat) {
+                case gl.R16F:
+                    return getSupportedFormat(gl, gl.RG16F, gl.RG, type);
+                case gl.RG16F:
+                    return getSupportedFormat(gl, gl.RGBA16F, gl.RGBA, type);
+                default:
+                    return null;
+            }
+        }
+
+        return {
+            internalFormat,
+            format
+        }
+    }
+
+    function supportRenderTextureFormat(gl, internalFormat, format, type) {
+        let texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, format, type, null);
+
+        let fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status != gl.FRAMEBUFFER_COMPLETE)
+            return false;
+        return true;
+    }
+
+    function clamp01(input) {
+        return Math.min(Math.max(input, 0), 1);
+    }
+
+    function isMobile() {
+        return /Mobi|Android/i.test(navigator.userAgent);
+    }
+
+    class GLProgram {
+        constructor(vertexShader, fragmentShader) {
+            this.uniforms = {};
+            this.program = gl.createProgram();
+
+            gl.attachShader(this.program, vertexShader);
+            gl.attachShader(this.program, fragmentShader);
+            gl.linkProgram(this.program);
+
+            if (!gl.getProgramParameter(this.program, gl.LINK_STATUS))
+                throw gl.getProgramInfoLog(this.program);
+
+            const uniformCount = gl.getProgramParameter(this.program, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < uniformCount; i++) {
+                const uniformName = gl.getActiveUniform(this.program, i).name;
+                this.uniforms[uniformName] = gl.getUniformLocation(this.program, uniformName);
+            }
+        }
+
+        bind() {
+            gl.useProgram(this.program);
+        }
+    }
+
+    function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+            throw gl.getShaderInfoLog(shader);
+
+        return shader;
+    };
+
+    const baseVertexShader = compileShader(gl.VERTEX_SHADER, `
+        precision highp float;
+        attribute vec2 aPosition;
+        varying vec2 vUv;
+        varying vec2 vL;
+        varying vec2 vR;
+        varying vec2 vT;
+        varying vec2 vB;
+        uniform vec2 texelSize;
+        void main () {
+            vUv = aPosition * 0.5 + 0.5;
+            vL = vUv - vec2(texelSize.x, 0.0);
+            vR = vUv + vec2(texelSize.x, 0.0);
+            vT = vUv + vec2(0.0, texelSize.y);
+            vB = vUv - vec2(0.0, texelSize.y);
+            gl_Position = vec4(aPosition, 0.0, 1.0);
+        }
+    `);
+
+    const clearShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying highp vec2 vUv;
+        uniform sampler2D uTexture;
+        uniform float value;
+        void main () {
+            gl_FragColor = value * texture2D(uTexture, vUv);
+        }
+    `);
+
+    const colorShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        uniform vec4 color;
+        void main () {
+            gl_FragColor = color;
+        }
+    `);
+
+    const backgroundShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uTexture;
+        uniform float aspectRatio;
+        #define SCALE 25.0
+        void main () {
+            vec2 uv = floor(vUv * SCALE * vec2(aspectRatio, 1.0));
+            float v = mod(uv.x + uv.y, 2.0);
+            v = v * 0.1 + 0.8;
+            gl_FragColor = vec4(vec3(v), 1.0);
+        }
+    `);
+
+    const displayShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uTexture;
+        void main () {
+            vec3 C = texture2D(uTexture, vUv).rgb;
+            float a = max(C.r, max(C.g, C.b));
+            gl_FragColor = vec4(C, a);
+        }
+    `);
+
+    const displayBloomShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uTexture;
+        uniform sampler2D uBloom;
+        uniform sampler2D uDithering;
+        uniform vec2 ditherScale;
+        void main () {
+            vec3 C = texture2D(uTexture, vUv).rgb;
+            vec3 bloom = texture2D(uBloom, vUv).rgb;
+            vec3 noise = texture2D(uDithering, vUv * ditherScale).rgb;
+            noise = noise * 2.0 - 1.0;
+            bloom += noise / 800.0;
+            bloom = pow(bloom.rgb, vec3(1.0 / 2.2));
+            C += bloom;
+            float a = max(C.r, max(C.g, C.b));
+            gl_FragColor = vec4(C, a);
+        }
+    `);
+
+    const displayShadingShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        varying vec2 vL;
+        varying vec2 vR;
+        varying vec2 vT;
+        varying vec2 vB;
+        uniform sampler2D uTexture;
+        uniform vec2 texelSize;
+        void main () {
+            vec3 L = texture2D(uTexture, vL).rgb;
+            vec3 R = texture2D(uTexture, vR).rgb;
+            vec3 T = texture2D(uTexture, vT).rgb;
+            vec3 B = texture2D(uTexture, vB).rgb;
+            vec3 C = texture2D(uTexture, vUv).rgb;
+            float dx = length(R) - length(L);
+            float dy = length(T) - length(B);
+            vec3 n = normalize(vec3(dx, dy, length(texelSize)));
+            vec3 l = vec3(0.0, 0.0, 1.0);
+            float diffuse = clamp(dot(n, l) + 0.7, 0.7, 1.0);
+            C.rgb *= diffuse;
+            float a = max(C.r, max(C.g, C.b));
+            gl_FragColor = vec4(C, a);
+        }
+    `);
+
+    const displayBloomShadingShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        varying vec2 vL;
+        varying vec2 vR;
+        varying vec2 vT;
+        varying vec2 vB;
+        uniform sampler2D uTexture;
+        uniform sampler2D uBloom;
+        uniform sampler2D uDithering;
+        uniform vec2 ditherScale;
+        uniform vec2 texelSize;
+        void main () {
+            vec3 L = texture2D(uTexture, vL).rgb;
+            vec3 R = texture2D(uTexture, vR).rgb;
+            vec3 T = texture2D(uTexture, vT).rgb;
+            vec3 B = texture2D(uTexture, vB).rgb;
+            vec3 C = texture2D(uTexture, vUv).rgb;
+            float dx = length(R) - length(L);
+            float dy = length(T) - length(B);
+            vec3 n = normalize(vec3(dx, dy, length(texelSize)));
+            vec3 l = vec3(0.0, 0.0, 1.0);
+            float diffuse = clamp(dot(n, l) + 0.7, 0.7, 1.0);
+            C *= diffuse;
+            vec3 bloom = texture2D(uBloom, vUv).rgb;
+            vec3 noise = texture2D(uDithering, vUv * ditherScale).rgb;
+            noise = noise * 2.0 - 1.0;
+            bloom += noise / 800.0;
+            bloom = pow(bloom.rgb, vec3(1.0 / 2.2));
+            C += bloom;
+            float a = max(C.r, max(C.g, C.b));
+            gl_FragColor = vec4(C, a);
+        }
+    `);
+
+    const bloomPrefilterShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uTexture;
+        uniform vec3 curve;
+        uniform float threshold;
+        void main () {
+            vec3 c = texture2D(uTexture, vUv).rgb;
+            float br = max(c.r, max(c.g, c.b));
+            float rq = clamp(br - curve.x, 0.0, curve.y);
+            rq = curve.z * rq * rq;
+            c *= max(rq, br - threshold) / max(br, 0.0001);
+            gl_FragColor = vec4(c, 0.0);
+        }
+    `);
+
+    const bloomBlurShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying vec2 vL;
+        varying vec2 vR;
+        varying vec2 vT;
+        varying vec2 vB;
+        uniform sampler2D uTexture;
+        void main () {
+            vec4 sum = vec4(0.0);
+            sum += texture2D(uTexture, vL);
+            sum += texture2D(uTexture, vR);
+            sum += texture2D(uTexture, vT);
+            sum += texture2D(uTexture, vB);
+            sum *= 0.25;
+            gl_FragColor = sum;
+        }
+    `);
+
+    const bloomFinalShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying vec2 vL;
+        varying vec2 vR;
+        varying vec2 vT;
+        varying vec2 vB;
+        uniform sampler2D uTexture;
+        uniform float intensity;
+        void main () {
+            vec4 sum = vec4(0.0);
+            sum += texture2D(uTexture, vL);
+            sum += texture2D(uTexture, vR);
+            sum += texture2D(uTexture, vT);
+            sum += texture2D(uTexture, vB);
+            sum *= 0.25;
+            gl_FragColor = sum * intensity;
+        }
+    `);
+
+    const splatShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uTarget;
+        uniform float aspectRatio;
+        uniform vec3 color;
+        uniform vec2 point;
+        uniform float radius;
+        void main () {
+            vec2 p = vUv - point.xy;
+            p.x *= aspectRatio;
+            vec3 splat = exp(-dot(p, p) / radius) * color;
+            vec3 base = texture2D(uTarget, vUv).xyz;
+            gl_FragColor = vec4(base + splat, 1.0);
+        }
+    `);
+
+    const advectionManualFilteringShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uVelocity;
+        uniform sampler2D uSource;
+        uniform vec2 texelSize;
+        uniform vec2 dyeTexelSize;
+        uniform float dt;
+        uniform float dissipation;
+        vec4 bilerp (sampler2D sam, vec2 uv, vec2 tsize) {
+            vec2 st = uv / tsize - 0.5;
+            vec2 iuv = floor(st);
+            vec2 fuv = fract(st);
+            vec4 a = texture2D(sam, (iuv + vec2(0.5, 0.5)) * tsize);
+            vec4 b = texture2D(sam, (iuv + vec2(1.5, 0.5)) * tsize);
+            vec4 c = texture2D(sam, (iuv + vec2(0.5, 1.5)) * tsize);
+            vec4 d = texture2D(sam, (iuv + vec2(1.5, 1.5)) * tsize);
+            return mix(mix(a, b, fuv.x), mix(c, d, fuv.x), fuv.y);
+        }
+        void main () {
+            vec2 coord = vUv - dt * bilerp(uVelocity, vUv, texelSize).xy * texelSize;
+            gl_FragColor = dissipation * bilerp(uSource, coord, dyeTexelSize);
+            gl_FragColor.a = 1.0;
+        }
+    `);
+
+    const advectionShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        uniform sampler2D uVelocity;
+        uniform sampler2D uSource;
+        uniform vec2 texelSize;
+        uniform float dt;
+        uniform float dissipation;
+        void main () {
+            vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
+            gl_FragColor = dissipation * texture2D(uSource, coord);
+            gl_FragColor.a = 1.0;
+        }
+    `);
+
+    const divergenceShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying highp vec2 vUv;
+        varying highp vec2 vL;
+        varying highp vec2 vR;
+        varying highp vec2 vT;
+        varying highp vec2 vB;
+        uniform sampler2D uVelocity;
+        void main () {
+            float L = texture2D(uVelocity, vL).x;
+            float R = texture2D(uVelocity, vR).x;
+            float T = texture2D(uVelocity, vT).y;
+            float B = texture2D(uVelocity, vB).y;
+            vec2 C = texture2D(uVelocity, vUv).xy;
+            if (vL.x < 0.0) { L = -C.x; }
+            if (vR.x > 1.0) { R = -C.x; }
+            if (vT.y > 1.0) { T = -C.y; }
+            if (vB.y < 0.0) { B = -C.y; }
+            float div = 0.5 * (R - L + T - B);
+            gl_FragColor = vec4(div, 0.0, 0.0, 1.0);
+        }
+    `);
+
+    const curlShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying highp vec2 vUv;
+        varying highp vec2 vL;
+        varying highp vec2 vR;
+        varying highp vec2 vT;
+        varying highp vec2 vB;
+        uniform sampler2D uVelocity;
+        void main () {
+            float L = texture2D(uVelocity, vL).y;
+            float R = texture2D(uVelocity, vR).y;
+            float T = texture2D(uVelocity, vT).x;
+            float B = texture2D(uVelocity, vB).x;
+            float vorticity = R - L - T + B;
+            gl_FragColor = vec4(0.5 * vorticity, 0.0, 0.0, 1.0);
+        }
+    `);
+
+    const vorticityShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        precision highp sampler2D;
+        varying vec2 vUv;
+        varying vec2 vL;
+        varying vec2 vR;
+        varying vec2 vT;
+        varying vec2 vB;
+        uniform sampler2D uVelocity;
+        uniform sampler2D uCurl;
+        uniform float curl;
+        uniform float dt;
+        void main () {
+            float L = texture2D(uCurl, vL).x;
+            float R = texture2D(uCurl, vR).x;
+            float T = texture2D(uCurl, vT).x;
+            float B = texture2D(uCurl, vB).x;
+            float C = texture2D(uCurl, vUv).x;
+            vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L));
+            force /= length(force) + 0.0001;
+            force *= curl * C;
+            force.y *= -1.0;
+            vec2 vel = texture2D(uVelocity, vUv).xy;
+            gl_FragColor = vec4(vel + force * dt, 0.0, 1.0);
+        }
+    `);
+
+    const pressureShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying highp vec2 vUv;
+        varying highp vec2 vL;
+        varying highp vec2 vR;
+        varying highp vec2 vT;
+        varying highp vec2 vB;
+        uniform sampler2D uPressure;
+        uniform sampler2D uDivergence;
+        vec2 boundary (vec2 uv) {
+            return uv;
+        }
+        void main () {
+            float L = texture2D(uPressure, boundary(vL)).x;
+            float R = texture2D(uPressure, boundary(vR)).x;
+            float T = texture2D(uPressure, boundary(vT)).x;
+            float B = texture2D(uPressure, boundary(vB)).x;
+            float C = texture2D(uPressure, vUv).x;
+            float divergence = texture2D(uDivergence, vUv).x;
+            float pressure = (L + R + B + T - divergence) * 0.25;
+            gl_FragColor = vec4(pressure, 0.0, 0.0, 1.0);
+        }
+    `);
+
+    const gradientSubtractShader = compileShader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        precision mediump sampler2D;
+        varying highp vec2 vUv;
+        varying highp vec2 vL;
+        varying highp vec2 vR;
+        varying highp vec2 vT;
+        varying highp vec2 vB;
+        uniform sampler2D uPressure;
+        uniform sampler2D uVelocity;
+        vec2 boundary (vec2 uv) {
+            return uv;
+        }
+        void main () {
+            float L = texture2D(uPressure, boundary(vL)).x;
+            float R = texture2D(uPressure, boundary(vR)).x;
+            float T = texture2D(uPressure, boundary(vT)).x;
+            float B = texture2D(uPressure, boundary(vB)).x;
+            vec2 velocity = texture2D(uVelocity, vUv).xy;
+            velocity.xy -= vec2(R - L, T - B);
+            gl_FragColor = vec4(velocity, 0.0, 1.0);
+        }
+    `);
+
+    const blit = (() => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, 1, 1, -1]), gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(0);
+
+        return (destination) => {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, destination);
+            gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+        }
+    })();
+
+    let simWidth;
+    let simHeight;
+    let dyeWidth;
+    let dyeHeight;
+    let density;
+    let velocity;
+    let divergence;
+    let curl;
+    let pressure;
+    let bloom;
+
+    let ditheringTexture = createNoiseTexture(256);
+
+    const clearProgram = new GLProgram(baseVertexShader, clearShader);
+    const colorProgram = new GLProgram(baseVertexShader, colorShader);
+    const backgroundProgram = new GLProgram(baseVertexShader, backgroundShader);
+    const displayProgram = new GLProgram(baseVertexShader, displayShader);
+    const displayBloomProgram = new GLProgram(baseVertexShader, displayBloomShader);
+    const displayShadingProgram = new GLProgram(baseVertexShader, displayShadingShader);
+    const displayBloomShadingProgram = new GLProgram(baseVertexShader, displayBloomShadingShader);
+    const bloomPrefilterProgram = new GLProgram(baseVertexShader, bloomPrefilterShader);
+    const bloomBlurProgram = new GLProgram(baseVertexShader, bloomBlurShader);
+    const bloomFinalProgram = new GLProgram(baseVertexShader, bloomFinalShader);
+    const splatProgram = new GLProgram(baseVertexShader, splatShader);
+    const advectionProgram = new GLProgram(baseVertexShader, ext.supportLinearFiltering ? advectionShader : advectionManualFilteringShader);
+    const divergenceProgram = new GLProgram(baseVertexShader, divergenceShader);
+    const curlProgram = new GLProgram(baseVertexShader, curlShader);
+    const vorticityProgram = new GLProgram(baseVertexShader, vorticityShader);
+    const pressureProgram = new GLProgram(baseVertexShader, pressureShader);
+    const gradienSubtractProgram = new GLProgram(baseVertexShader, gradientSubtractShader);
+
+    function initFramebuffers() {
+        let simRes = getResolution(config.SIM_RESOLUTION);
+        let dyeRes = getResolution(config.DYE_RESOLUTION);
+
+        simWidth = simRes.width;
+        simHeight = simRes.height;
+        dyeWidth = dyeRes.width;
+        dyeHeight = dyeRes.height;
+
+        const texType = ext.halfFloatTexType;
+        const rgba = ext.formatRGBA;
+        const rg = ext.formatRG;
+        const r = ext.formatR;
+        const filtering = ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST;
+
+        if (density == null)
+            density = createDoubleFBO(dyeWidth, dyeHeight, rgba.internalFormat, rgba.format, texType, filtering);
+        else
+            density = resizeDoubleFBO(density, dyeWidth, dyeHeight, rgba.internalFormat, rgba.format, texType, filtering);
+
+        if (velocity == null)
+            velocity = createDoubleFBO(simWidth, simHeight, rg.internalFormat, rg.format, texType, filtering);
+        else
+            velocity = resizeDoubleFBO(velocity, simWidth, simHeight, rg.internalFormat, rg.format, texType, filtering);
+
+        divergence = createFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
+        curl = createFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
+        pressure = createDoubleFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
+
+        initBloomFramebuffers();
+    }
+
+    function initBloomFramebuffers() {
+        let res = getResolution(config.BLOOM_RESOLUTION);
+
+        const texType = ext.halfFloatTexType;
+        const rgba = ext.formatRGBA;
+        const filtering = ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST;
+
+        bloom = createFBO(res.width, res.height, rgba.internalFormat, rgba.format, texType, filtering);
+
+        bloomFramebuffers.length = 0;
+        for (let i = 0; i < config.BLOOM_ITERATIONS; i++) {
+            let width = res.width >> (i + 1);
+            let height = res.height >> (i + 1);
+
+            if (width < 2 || height < 2) break;
+
+            let fbo = createFBO(width, height, rgba.internalFormat, rgba.format, texType, filtering);
+            bloomFramebuffers.push(fbo);
+        }
+    }
+
+    function createFBO(w, h, internalFormat, format, type, param) {
+        gl.activeTexture(gl.TEXTURE0);
+        let texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, param);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, param);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, type, null);
+
+        let fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        gl.viewport(0, 0, w, h);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        return {
+            texture,
+            fbo,
+            width: w,
+            height: h,
+            attach(id) {
+                gl.activeTexture(gl.TEXTURE0 + id);
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                return id;
+            }
+        };
+    }
+
+    function createDoubleFBO(w, h, internalFormat, format, type, param) {
+        let fbo1 = createFBO(w, h, internalFormat, format, type, param);
+        let fbo2 = createFBO(w, h, internalFormat, format, type, param);
+
+        return {
+            get read() { return fbo1; },
+            set read(value) { fbo1 = value; },
+            get write() { return fbo2; },
+            set write(value) { fbo2 = value; },
+            swap() {
+                let temp = fbo1;
+                fbo1 = fbo2;
+                fbo2 = temp;
+            }
+        }
+    }
+
+    function resizeFBO(target, w, h, internalFormat, format, type, param) {
+        let newFBO = createFBO(w, h, internalFormat, format, type, param);
+        clearProgram.bind();
+        gl.uniform1i(clearProgram.uniforms.uTexture, target.attach(0));
+        gl.uniform1f(clearProgram.uniforms.value, 1);
+        blit(newFBO.fbo);
+        return newFBO;
+    }
+
+    function resizeDoubleFBO(target, w, h, internalFormat, format, type, param) {
+        target.read = resizeFBO(target.read, w, h, internalFormat, format, type, param);
+        target.write = createFBO(w, h, internalFormat, format, type, param);
+        return target;
+    }
+
+    // Procedural noise for dithering (replaces the external LDR texture).
+    function createNoiseTexture(size) {
+        const data = new Uint8Array(size * size * 3);
+        for (let i = 0; i < data.length; i++)
+            data[i] = Math.floor(Math.random() * 256);
+        let texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, size, size, 0, gl.RGB, gl.UNSIGNED_BYTE, data);
+        return {
+            texture,
+            width: size,
+            height: size,
+            attach(id) {
+                gl.activeTexture(gl.TEXTURE0 + id);
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                return id;
+            }
+        };
+    }
+
+    initFramebuffers();
+    // Strong entrance: a dense burst plus several rapid follow-up waves
+    // (drained one-per-frame by input() via splatStack).
+    multipleSplats(34);
+    for (let i = 0; i < 8; i++)
+        splatStack.push(10 + parseInt(Math.random() * 10));
+
+    let lastColorChangeTime = Date.now();
+    let virtualSeeded = false;
+    let orbitAngle = 0;
+    let vPrevX = 0, vPrevY = 0;
+    let virtualColor = null;
+    let lastVColorTime = 0;
+    const engineStart = Date.now();
+    const ORBIT_RADIUS = 300;      // px — the auto-cursor circles the centre at this radius
+    const ORBIT_SPEED = 0.026;     // rad/frame (~4 s per loop)
+    const ORBIT_START_DELAY = 700; // ms after load before the auto-cursor begins (burst plays first)
+
+    let rafHandle = 0;
+    let destroyed = false;
+
+    update();
+
+    function update() {
+        if (destroyed) return;
+        resizeCanvas();
+        driveVirtualPointer();
+        input();
+        if (!config.PAUSED)
+            step(0.016);
+        render(null);
+        rafHandle = requestAnimationFrame(update);
+    }
+
+    // An invisible auto-cursor orbits the centre FOREVER, independent of the real
+    // pointer, splatting bright ink along a gently breathing orbit. Starts a beat
+    // after load so the burst plays first.
+    function driveVirtualPointer() {
+        if (Date.now() - engineStart < ORBIT_START_DELAY)
+            return;
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const base = Math.min(ORBIT_RADIUS, canvas.width * 0.35, canvas.height * 0.35);
+        const r = base * (0.72 + 0.28 * Math.sin(orbitAngle * 0.37));
+        orbitAngle += ORBIT_SPEED;
+        const x = cx + Math.cos(orbitAngle) * r;
+        const y = cy + Math.sin(orbitAngle) * r;
+        if (!virtualSeeded) {
+            virtualSeeded = true;
+            vPrevX = x;
+            vPrevY = y;
+            return;
+        }
+        if (!virtualColor || Date.now() - lastVColorTime > 120) {
+            virtualColor = generateColor();
+            virtualColor.r *= 3.2;
+            virtualColor.g *= 3.2;
+            virtualColor.b *= 3.2;
+            lastVColorTime = Date.now();
+        }
+        const dx = (x - vPrevX) * 9.0;
+        const dy = (y - vPrevY) * 9.0;
+        vPrevX = x;
+        vPrevY = y;
+        splat(x, y, dx, dy, virtualColor);
+    }
+
+    function input() {
+        if (splatStack.length > 0)
+            multipleSplats(splatStack.pop());
+
+        for (let i = 0; i < pointers.length; i++) {
+            const p = pointers[i];
+            if (p.moved) {
+                splat(p.x, p.y, p.dx, p.dy, p.color);
+                p.moved = false;
+            }
+        }
+
+        if (!config.COLORFUL)
+            return;
+
+        if (lastColorChangeTime + 100 < Date.now()) {
+            lastColorChangeTime = Date.now();
+            for (let i = 0; i < pointers.length; i++) {
+                const p = pointers[i];
+                p.color = generateColor();
+            }
+        }
+    }
+
+    function step(dt) {
+        gl.disable(gl.BLEND);
+        gl.viewport(0, 0, simWidth, simHeight);
+
+        curlProgram.bind();
+        gl.uniform2f(curlProgram.uniforms.texelSize, 1.0 / simWidth, 1.0 / simHeight);
+        gl.uniform1i(curlProgram.uniforms.uVelocity, velocity.read.attach(0));
+        blit(curl.fbo);
+
+        vorticityProgram.bind();
+        gl.uniform2f(vorticityProgram.uniforms.texelSize, 1.0 / simWidth, 1.0 / simHeight);
+        gl.uniform1i(vorticityProgram.uniforms.uVelocity, velocity.read.attach(0));
+        gl.uniform1i(vorticityProgram.uniforms.uCurl, curl.attach(1));
+        gl.uniform1f(vorticityProgram.uniforms.curl, config.CURL);
+        gl.uniform1f(vorticityProgram.uniforms.dt, dt);
+        blit(velocity.write.fbo);
+        velocity.swap();
+
+        divergenceProgram.bind();
+        gl.uniform2f(divergenceProgram.uniforms.texelSize, 1.0 / simWidth, 1.0 / simHeight);
+        gl.uniform1i(divergenceProgram.uniforms.uVelocity, velocity.read.attach(0));
+        blit(divergence.fbo);
+
+        clearProgram.bind();
+        gl.uniform1i(clearProgram.uniforms.uTexture, pressure.read.attach(0));
+        gl.uniform1f(clearProgram.uniforms.value, config.PRESSURE_DISSIPATION);
+        blit(pressure.write.fbo);
+        pressure.swap();
+
+        pressureProgram.bind();
+        gl.uniform2f(pressureProgram.uniforms.texelSize, 1.0 / simWidth, 1.0 / simHeight);
+        gl.uniform1i(pressureProgram.uniforms.uDivergence, divergence.attach(0));
+        for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
+            gl.uniform1i(pressureProgram.uniforms.uPressure, pressure.read.attach(1));
+            blit(pressure.write.fbo);
+            pressure.swap();
+        }
+
+        gradienSubtractProgram.bind();
+        gl.uniform2f(gradienSubtractProgram.uniforms.texelSize, 1.0 / simWidth, 1.0 / simHeight);
+        gl.uniform1i(gradienSubtractProgram.uniforms.uPressure, pressure.read.attach(0));
+        gl.uniform1i(gradienSubtractProgram.uniforms.uVelocity, velocity.read.attach(1));
+        blit(velocity.write.fbo);
+        velocity.swap();
+
+        advectionProgram.bind();
+        gl.uniform2f(advectionProgram.uniforms.texelSize, 1.0 / simWidth, 1.0 / simHeight);
+        if (!ext.supportLinearFiltering)
+            gl.uniform2f(advectionProgram.uniforms.dyeTexelSize, 1.0 / simWidth, 1.0 / simHeight);
+        let velocityId = velocity.read.attach(0);
+        gl.uniform1i(advectionProgram.uniforms.uVelocity, velocityId);
+        gl.uniform1i(advectionProgram.uniforms.uSource, velocityId);
+        gl.uniform1f(advectionProgram.uniforms.dt, dt);
+        gl.uniform1f(advectionProgram.uniforms.dissipation, config.VELOCITY_DISSIPATION);
+        blit(velocity.write.fbo);
+        velocity.swap();
+
+        gl.viewport(0, 0, dyeWidth, dyeHeight);
+
+        if (!ext.supportLinearFiltering)
+            gl.uniform2f(advectionProgram.uniforms.dyeTexelSize, 1.0 / dyeWidth, 1.0 / dyeHeight);
+        gl.uniform1i(advectionProgram.uniforms.uVelocity, velocity.read.attach(0));
+        gl.uniform1i(advectionProgram.uniforms.uSource, density.read.attach(1));
+        gl.uniform1f(advectionProgram.uniforms.dissipation, config.DENSITY_DISSIPATION);
+        blit(density.write.fbo);
+        density.swap();
+    }
+
+    function render(target) {
+        if (config.BLOOM)
+            applyBloom(density.read, bloom);
+
+        if (target == null || !config.TRANSPARENT) {
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.enable(gl.BLEND);
+        }
+        else {
+            gl.disable(gl.BLEND);
+        }
+
+        let width = target == null ? gl.drawingBufferWidth : dyeWidth;
+        let height = target == null ? gl.drawingBufferHeight : dyeHeight;
+
+        gl.viewport(0, 0, width, height);
+
+        if (!config.TRANSPARENT) {
+            colorProgram.bind();
+            let bc = config.BACK_COLOR;
+            gl.uniform4f(colorProgram.uniforms.color, bc.r / 255, bc.g / 255, bc.b / 255, 1);
+            blit(target);
+        }
+
+        if (target == null && config.TRANSPARENT) {
+            backgroundProgram.bind();
+            gl.uniform1f(backgroundProgram.uniforms.aspectRatio, canvas.width / canvas.height);
+            blit(null);
+        }
+
+        if (config.SHADING) {
+            let program = config.BLOOM ? displayBloomShadingProgram : displayShadingProgram;
+            program.bind();
+            gl.uniform2f(program.uniforms.texelSize, 1.0 / width, 1.0 / height);
+            gl.uniform1i(program.uniforms.uTexture, density.read.attach(0));
+            if (config.BLOOM) {
+                gl.uniform1i(program.uniforms.uBloom, bloom.attach(1));
+                gl.uniform1i(program.uniforms.uDithering, ditheringTexture.attach(2));
+                let scale = getTextureScale(ditheringTexture, width, height);
+                gl.uniform2f(program.uniforms.ditherScale, scale.x, scale.y);
+            }
+        }
+        else {
+            let program = config.BLOOM ? displayBloomProgram : displayProgram;
+            program.bind();
+            gl.uniform1i(program.uniforms.uTexture, density.read.attach(0));
+            if (config.BLOOM) {
+                gl.uniform1i(program.uniforms.uBloom, bloom.attach(1));
+                gl.uniform1i(program.uniforms.uDithering, ditheringTexture.attach(2));
+                let scale = getTextureScale(ditheringTexture, width, height);
+                gl.uniform2f(program.uniforms.ditherScale, scale.x, scale.y);
+            }
+        }
+
+        blit(target);
+    }
+
+    function applyBloom(source, destination) {
+        if (bloomFramebuffers.length < 2)
+            return;
+
+        let last = destination;
+
+        gl.disable(gl.BLEND);
+        bloomPrefilterProgram.bind();
+        let knee = config.BLOOM_THRESHOLD * config.BLOOM_SOFT_KNEE + 0.0001;
+        let curve0 = config.BLOOM_THRESHOLD - knee;
+        let curve1 = knee * 2;
+        let curve2 = 0.25 / knee;
+        gl.uniform3f(bloomPrefilterProgram.uniforms.curve, curve0, curve1, curve2);
+        gl.uniform1f(bloomPrefilterProgram.uniforms.threshold, config.BLOOM_THRESHOLD);
+        gl.uniform1i(bloomPrefilterProgram.uniforms.uTexture, source.attach(0));
+        gl.viewport(0, 0, last.width, last.height);
+        blit(last.fbo);
+
+        bloomBlurProgram.bind();
+        for (let i = 0; i < bloomFramebuffers.length; i++) {
+            let dest = bloomFramebuffers[i];
+            gl.uniform2f(bloomBlurProgram.uniforms.texelSize, 1.0 / last.width, 1.0 / last.height);
+            gl.uniform1i(bloomBlurProgram.uniforms.uTexture, last.attach(0));
+            gl.viewport(0, 0, dest.width, dest.height);
+            blit(dest.fbo);
+            last = dest;
+        }
+
+        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.enable(gl.BLEND);
+
+        for (let i = bloomFramebuffers.length - 2; i >= 0; i--) {
+            let baseTex = bloomFramebuffers[i];
+            gl.uniform2f(bloomBlurProgram.uniforms.texelSize, 1.0 / last.width, 1.0 / last.height);
+            gl.uniform1i(bloomBlurProgram.uniforms.uTexture, last.attach(0));
+            gl.viewport(0, 0, baseTex.width, baseTex.height);
+            blit(baseTex.fbo);
+            last = baseTex;
+        }
+
+        gl.disable(gl.BLEND);
+        bloomFinalProgram.bind();
+        gl.uniform2f(bloomFinalProgram.uniforms.texelSize, 1.0 / last.width, 1.0 / last.height);
+        gl.uniform1i(bloomFinalProgram.uniforms.uTexture, last.attach(0));
+        gl.uniform1f(bloomFinalProgram.uniforms.intensity, config.BLOOM_INTENSITY);
+        gl.viewport(0, 0, destination.width, destination.height);
+        blit(destination.fbo);
+    }
+
+    function splat(x, y, dx, dy, color) {
+        gl.viewport(0, 0, simWidth, simHeight);
+        splatProgram.bind();
+        gl.uniform1i(splatProgram.uniforms.uTarget, velocity.read.attach(0));
+        gl.uniform1f(splatProgram.uniforms.aspectRatio, canvas.width / canvas.height);
+        gl.uniform2f(splatProgram.uniforms.point, x / canvas.width, 1.0 - y / canvas.height);
+        gl.uniform3f(splatProgram.uniforms.color, dx, -dy, 1.0);
+        gl.uniform1f(splatProgram.uniforms.radius, config.SPLAT_RADIUS / 100.0);
+        blit(velocity.write.fbo);
+        velocity.swap();
+
+        gl.viewport(0, 0, dyeWidth, dyeHeight);
+        gl.uniform1i(splatProgram.uniforms.uTarget, density.read.attach(0));
+        gl.uniform3f(splatProgram.uniforms.color, color.r, color.g, color.b);
+        blit(density.write.fbo);
+        density.swap();
+    }
+
+    function multipleSplats(amount) {
+        for (let i = 0; i < amount; i++) {
+            const color = generateColor();
+            color.r *= 10.0;
+            color.g *= 10.0;
+            color.b *= 10.0;
+            const x = canvas.width * Math.random();
+            const y = canvas.height * Math.random();
+            const dx = 1000 * (Math.random() - 0.5);
+            const dy = 1000 * (Math.random() - 0.5);
+            splat(x, y, dx, dy, color);
+        }
+    }
+
+    function resizeCanvas() {
+        if (canvas.width != canvas.clientWidth || canvas.height != canvas.clientHeight) {
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            initFramebuffers();
+        }
+    }
+
+    // The canvas renders BEHIND page content, so pointer data is read from window
+    // events and mapped into canvas space via its bounding rect. Listeners are
+    // passive and never preventDefault, so page scroll is untouched.
+    function pointerPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    const teardown = [];
+    function on(target, type, handler, opts) {
+        target.addEventListener(type, handler, opts);
+        teardown.push(() => target.removeEventListener(type, handler, opts));
+    }
+
+    on(window, 'mousemove', e => {
+        const { x, y } = pointerPos(e.clientX, e.clientY);
+        const p = pointers[0];
+        if (!p.everMoved) {
+            p.everMoved = true;
+            p.x = x;
+            p.y = y;
+            p.down = true;
+            return;
+        }
+        p.down = true;
+        p.moved = true;
+        p.dx = (x - p.x) * 5.0;
+        p.dy = (y - p.y) * 5.0;
+        p.x = x;
+        p.y = y;
+        p.color = generateColor();
+    });
+
+    on(window, 'touchmove', e => {
+        const touches = e.targetTouches;
+        for (let i = 0; i < touches.length; i++) {
+            if (i >= pointers.length)
+                pointers.push(new pointerPrototype());
+            const p = pointers[i];
+            const { x, y } = pointerPos(touches[i].clientX, touches[i].clientY);
+            p.down = true;
+            p.moved = p.everMoved === true;
+            p.everMoved = true;
+            p.dx = (x - p.x) * 8.0;
+            p.dy = (y - p.y) * 8.0;
+            p.x = x;
+            p.y = y;
+        }
+    }, { passive: true });
+
+    on(window, 'touchstart', e => {
+        const touches = e.targetTouches;
+        for (let i = 0; i < touches.length; i++) {
+            if (i >= pointers.length)
+                pointers.push(new pointerPrototype());
+            const p = pointers[i];
+            const { x, y } = pointerPos(touches[i].clientX, touches[i].clientY);
+            p.id = touches[i].identifier;
+            p.down = true;
+            p.x = x;
+            p.y = y;
+            p.color = generateColor();
+        }
+    }, { passive: true });
+
+    on(window, 'mouseup', () => {
+        pointers[0].down = false;
+    });
+
+    on(window, 'touchend', e => {
+        const touches = e.changedTouches;
+        for (let i = 0; i < touches.length; i++)
+            for (let j = 0; j < pointers.length; j++)
+                if (touches[i].identifier == pointers[j].id)
+                    pointers[j].down = false;
+    });
+
+    return function destroy() {
+        destroyed = true;
+        if (rafHandle) cancelAnimationFrame(rafHandle);
+        for (const off of teardown) off();
+    };
+
+    function generateColor() {
+        // Electric cyan→blue→violet→magenta band, full brightness, for a vivid,
+        // slick, immersive palette.
+        const h = 0.5 + Math.random() * 0.42;
+        let c = HSVtoRGB(h, 0.95, 1.0);
+        c.r *= 0.92;
+        c.g *= 0.92;
+        c.b *= 0.92;
+        return c;
+    }
+
+    function HSVtoRGB(h, s, v) {
+        let r, g, b, i, f, p, q, t;
+        i = Math.floor(h * 6);
+        f = h * 6 - i;
+        p = v * (1 - s);
+        q = v * (1 - f * s);
+        t = v * (1 - (1 - f) * s);
+
+        switch (i % 6) {
+            case 0: r = v, g = t, b = p; break;
+            case 1: r = q, g = v, b = p; break;
+            case 2: r = p, g = v, b = t; break;
+            case 3: r = p, g = q, b = v; break;
+            case 4: r = t, g = p, b = v; break;
+            case 5: r = v, g = p, b = q; break;
+        }
+        return { r, g, b };
+    }
+
+    function getResolution(resolution) {
+        let aspectRatio = gl.drawingBufferWidth / gl.drawingBufferHeight;
+        if (aspectRatio < 1)
+            aspectRatio = 1.0 / aspectRatio;
+
+        let max = Math.round(resolution * aspectRatio);
+        let min = Math.round(resolution);
+
+        if (gl.drawingBufferWidth > gl.drawingBufferHeight)
+            return { width: max, height: min };
+        else
+            return { width: min, height: max };
+    }
+
+    function getTextureScale(texture, width, height) {
+        return { x: width / texture.width, y: height / texture.height };
+    }
+}
+
+// Mount after DOM ready
+(function () {
+  var canvas = document.querySelector("canvas");
+  if (canvas) fluidSimulation(canvas);
+})();
+</script>
+
+<!-- Smooth scroll (Lenis) -->
+<script type="importmap">{ "imports": { "lenis": "https://unpkg.com/lenis@1.3.19/dist/lenis.mjs" } }</script>
+<script type="module">
+  import Lenis from "lenis";
+  const lenis = new Lenis({ smoothWheel: true });
+  function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+</script>
+</body>
+</html>
