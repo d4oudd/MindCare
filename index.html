@@ -600,23 +600,22 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
 <!-- Reveal choreography + MindCare app (classic script so it never depends on the CDN) -->
 <script>
 (function () {
-  /* ================= AI CONFIGURATION =================
-     Leave GEMINI_API_KEY and BACKEND_ENDPOINT empty to use the built-in contextual engine (works offline, no errors).
-     GEMINI_API_KEY   : calls Gemini straight from the browser (key is visible to visitors: local tests only).
-     BACKEND_ENDPOINT : preferred for production. Receives POST {lang, system, messages:[{role,content}]} and returns {reply:"..."}.
-     If the API is empty, offline, slow, blocked or fails, the local engine answers instead. */
-  var GEMINI_API_KEY = "";
-  var GEMINI_MODEL = "gemini-2.0-flash";
-  var GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
-  var BACKEND_ENDPOINT = "";
+  /* ================= AI + DATABASE CONFIGURATION =================
+     The browser never holds an AI key. Chat goes to the Supabase Edge Function "chat", which keeps GEMINI_API_KEY
+     as a server-side secret, stores the conversation in Postgres (Row Level Security) and calls Gemini.
+     Fill the two PUBLIC values below from Supabase Dashboard > Project Settings > API (see SETUP.md).
+     SUPABASE_ANON_KEY is the publishable / anon key, which is designed to be public.
+     NEVER put a secret key, a service_role key or a Gemini key here. */
+  var SUPABASE_URL = "https://zosujggqcgwhjdybdidi.supabase.co";        // e.g. "https://abcdefgh.supabase.co"
+  var SUPABASE_ANON_KEY = "sb_publishable_b9qeMplX67LE3VB6NhDBlQ_DvgQf4S_";   // "sb_publishable_..." (or the legacy "anon" key)
+  var CHAT_FUNCTION = "chat";   // name of the deployed Edge Function
+  var CHAT_TIMEOUT_MS = 40000;  // LLM replies can take several seconds
   /* ================= SUBSCRIPTIONS =================
      BILLING_ENDPOINT : server base URL. POST {base}/checkout {plan,lang,email,returnUrl} -> {url} (https payment page).
      USAGE_ENDPOINT   : server base URL. POST {base}/status and {base}/ping -> {allowed, plan, reason, secondsLeft}.
      Both empty = plans are shown, nothing is ever activated or charged by the browser. */
   var BILLING_ENDPOINT = "";
   var USAGE_ENDPOINT = "";
-  var API_TIMEOUT_MS = 12000;
-  var SYSTEM_PROMPT = "Tu es MindCare, un compagnon d'écoute bienveillant. Réponds en 2 à 4 phrases chaleureuses, sans liste. Lis tout l'historique : ne répète jamais une formulation déjà utilisée, adapte-toi à ce que la personne vient de dire et pose au plus une question ouverte, différente à chaque tour. Pour un deuil ou une perte (parent, proche), accueille la peine avec douceur, sans pression ni conseils pressés, laisse du temps et rappelle qu'elle peut s'appuyer sur sa famille, ses amis, ou un professionnel / service d'écoute local si la douleur devient trop lourde. Tu comprends la darija marocaine en arabizi (salam, mkhenneq, n3es, bo7di...), le français, l'arabe et l'anglais. Tu n'es ni médecin ni thérapeute : aucun diagnostic, aucune prescription. Si la personne évoque un danger pour elle-même ou autrui, encourage-la à contacter les urgences (15 au Maroc) et une personne de confiance.";
 
   var $ = function (id) { return document.getElementById(id); };
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
@@ -723,6 +722,71 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   var cur = "fr";
   function t(k) { var v = T[cur][k]; return v === undefined ? T.fr[k] : v; }
 
+  /* ---------- Messages for the AI / server layer (all four languages) ---------- */
+  var M = {
+    fr: {
+      not_cfg: "MindCare n’est pas encore relié à son serveur d’IA (configuration Supabase manquante).",
+      ai_down: "Je n’arrive pas à répondre pour le moment (service momentanément indisponible). Votre message n’est pas perdu : réessayez dans un instant.",
+      ai_cfg: "Le service d’IA est mal configuré côté serveur. Réessayez plus tard.",
+      rate: "Vous écrivez très vite, laissez-moi un instant : réessayez dans une minute.",
+      too_long: "Ce message est un peu long. Pouvez-vous le raccourcir (2000 caractères maximum) ?",
+      blocked: "Je ne peux pas répondre à ce message tel quel, mais je suis là. Si vous êtes en danger ou pensez à vous faire du mal, appelez les urgences (15 au Maroc, 112 en Europe) ou une personne de confiance. Vous pouvez aussi reformuler, je vous écoute.",
+      net: "Connexion impossible. Vérifiez votre réseau puis réessayez.",
+      need_login: "Connectez-vous ou créez un compte pour discuter.",
+      new_chat: "Nouvelle conversation",
+      confirm_mail: "Compte créé. Vérifiez votre e-mail pour le confirmer, puis connectez-vous.",
+      err_srv: "Le serveur est indisponible. Réessayez.",
+      unconf: "Confirmez d’abord votre adresse e-mail.",
+      crisis: "Ce que vous vivez compte, et je m’inquiète pour vous. Vous méritez une aide humaine tout de suite : appelez les urgences de votre pays (15 au Maroc, 112 en Europe) ou rendez-vous aux urgences les plus proches. Si vous le pouvez, prévenez une personne de confiance et ne restez pas seul(e). Je reste ici avec vous. Êtes-vous en sécurité en ce moment ?"
+    },
+    en: {
+      not_cfg: "MindCare is not connected to its AI server yet (Supabase configuration missing).",
+      ai_down: "I can’t answer right now (the service is temporarily unavailable). Your message isn’t lost: please try again in a moment.",
+      ai_cfg: "The AI service is misconfigured on the server. Please try again later.",
+      rate: "You’re writing very fast, give me a moment: please try again in a minute.",
+      too_long: "That message is a bit long. Could you shorten it (2000 characters max)?",
+      blocked: "I can’t answer that message as it is, but I’m here. If you’re in danger or thinking about hurting yourself, call emergency services (15 in Morocco, 112 in Europe) or someone you trust. You can also rephrase, I’m listening.",
+      net: "Can’t connect. Check your network and try again.",
+      need_login: "Please log in or create an account to chat.",
+      new_chat: "New conversation",
+      confirm_mail: "Account created. Check your email to confirm it, then log in.",
+      err_srv: "The server is unavailable. Please try again.",
+      unconf: "Please confirm your email address first.",
+      crisis: "What you’re going through matters, and I’m worried about you. You deserve human help right now: please call your local emergency number or go to the nearest emergency room. If you can, tell someone you trust and try not to be alone. I’m staying right here with you. Are you safe at this moment?"
+    },
+    ar: {
+      not_cfg: "لم يتم ربط MindCare بخادم الذكاء الاصطناعي بعد (إعداد Supabase ناقص).",
+      ai_down: "لا أستطيع الرد في الوقت الحالي (الخدمة غير متاحة مؤقتًا). رسالتك لم تضع، أعد المحاولة بعد قليل.",
+      ai_cfg: "خدمة الذكاء الاصطناعي غير مهيّأة بشكل صحيح من جهة الخادم. حاول لاحقًا.",
+      rate: "تكتب بسرعة كبيرة، أعطني لحظة: أعد المحاولة بعد دقيقة.",
+      too_long: "الرسالة طويلة قليلًا. هل يمكنك اختصارها (2000 حرف كحد أقصى)؟",
+      blocked: "لا أستطيع الرد على هذه الرسالة كما هي، لكنني هنا. إن كنت في خطر أو تفكر في إيذاء نفسك فاتصل بالطوارئ (15 في المغرب، 112 في أوروبا) أو بشخص تثق به. يمكنك أيضًا إعادة الصياغة، أنا أسمعك.",
+      net: "تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.",
+      need_login: "سجّل الدخول أو أنشئ حسابًا لتبدأ المحادثة.",
+      new_chat: "محادثة جديدة",
+      confirm_mail: "تم إنشاء الحساب. تحقق من بريدك الإلكتروني للتأكيد ثم سجّل الدخول.",
+      err_srv: "الخادم غير متاح. أعد المحاولة.",
+      unconf: "أكّد بريدك الإلكتروني أولًا.",
+      crisis: "ما تمرّ به مهم، وأنا قلق عليك. تستحق مساعدة بشرية الآن: اتصل بالطوارئ في بلدك (15 في المغرب، 112 في أوروبا) أو توجّه إلى أقرب قسم طوارئ. وإن استطعت، أخبر شخصًا تثق به ولا تبقَ وحدك. أنا هنا معك. هل أنت في أمان الآن؟"
+    },
+    dr: {
+      not_cfg: "MindCare mazal ma tconecta m3a serveur dyal l’IA (configuration Supabase naqsa).",
+      ai_down: "Ma9dertch njawb daba (service machi mawjoud l wa9t 9sir). Rissalatek ma dayet-ch, 3awed jarreb morra khra.",
+      ai_cfg: "Service dyal l’IA machi mconfiguré mzyan men jiht serveur. 3awd jarreb moraha.",
+      rate: "Kat’ktb b sor3a bzaf, 3tini ghir lahdha: 3awed jarreb men b3d dqiqa.",
+      too_long: "Rissala twila chwiya. Wach t9der tkhtasarha (2000 7arf max)?",
+      blocked: "Ma n9derch njawb 3la had rissala b had chekl, walakin ana hna. Ila nta f khatar wla kat3awed tfekker t2di rassek, ttsel b l’ourgence (15 f lmaghrib, 112 f ourouba) wla b chi wa7ed kat tiq fih. Wla 3awd s’iyaghha, ana kan sm3ek.",
+      net: "Ma 9dertch nconecta. Chouf réseau dyalek o 3awd jarreb.",
+      need_login: "Dkhel wla sayeb compte bach tbda tahder m3ana.",
+      new_chat: "Mohadata jdida",
+      confirm_mail: "L compte tsayb. Chouf email dyalek bach t’akked, men b3d dkhel.",
+      err_srv: "Serveur machi mawjoud. 3awd jarreb.",
+      unconf: "Akked email dyalek lowel.",
+      crisis: "Li katmerr bih mohim bzaf, o ana khayef 3lik. Khassek mosa3ada men nas daba: ttsel b l'ourgence (15 f lmaghrib, 112 f ourouba) wla sir l'ourgence l9rib lik. Ila 9derti, 3lem chi wa7ed katitiq fih o ma tbqach wa7dek. Ana hna m3ak. Wach nta f aman daba?"
+    }
+  };
+  function m(k) { return (M[cur] && M[cur][k]) || M.fr[k]; }
+
   /* ---------- Chat state (declared early: applyLang touches it) ---------- */
   var chat = $("chat"), convo = $("convo"), intro = $("intro"), log = $("log"), input = $("msg");
   var history = [], busy = false, voiceOut = false, authMode = "signup", ready = false;
@@ -793,9 +857,81 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   window.addEventListener("resize", function () { closeMenu(); });
   window.addEventListener("scroll", function () { closeMenu(); }, { passive: true });
 
-  /* ---------- Accounts (localStorage) ---------- */
+  /* ---------- Accounts ----------
+     Supabase configured  -> real Supabase Auth (email + password). Visitors who have not signed up chat through an
+                             anonymous Supabase session, so their conversation is still private (RLS) and persisted.
+     Supabase not set up  -> the original browser-only demo accounts (localStorage). Chat needs Supabase either way. */
+  var SB = /^https?:\/\/\S+$/.test(SUPABASE_URL) && !!SUPABASE_ANON_KEY;
+  var SB_KEY = "mindcare.sb", convId = null, anonPending = null;
+  function sbSession() { return read(SB_KEY, null); }
+  function sbSave(r) {
+    if (!r || !r.access_token) return null;
+    var s = { access_token: r.access_token, refresh_token: r.refresh_token, user: r.user,
+              expires_at: r.expires_at || Math.floor(Date.now() / 1000) + (r.expires_in || 3600) };
+    write(SB_KEY, s); return s;
+  }
+  function sbReq(path, o) {
+    o = o || {};
+    var h = { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY };
+    if (o.token) h.Authorization = "Bearer " + o.token;
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 90000);
+    return fetch(SUPABASE_URL.replace(/\/+$/, "") + path, { method: o.method || "POST", headers: h, signal: ctl.signal, body: o.body ? JSON.stringify(o.body) : undefined })
+      .then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+          if (!r.ok) {
+            var e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ("HTTP " + r.status));
+            e.status = r.status; e.code = j && (j.error_code || j.code || j.error); throw e;
+          }
+          return j;
+        });
+      }, function () { var e = new Error("network"); e.network = true; throw e; })
+      .finally(function () { clearTimeout(timer); });
+  }
+  function sbAnon() {
+    if (!anonPending) anonPending = sbReq("/auth/v1/signup", { body: { data: {} } })
+      .then(function (r) { var s = sbSave(r); if (!s) { var e = new Error("anonymous sign-in returned no session"); e.code = "anon_disabled"; throw e; } return s.access_token; })
+      .finally(function () { anonPending = null; });
+    return anonPending;
+  }
+  // Always resolves to a valid access token (refreshing it, or opening an anonymous session if the visitor has none).
+  function sbToken() {
+    var s = sbSession(), now = Math.floor(Date.now() / 1000);
+    if (s && s.expires_at - 60 > now) return Promise.resolve(s.access_token);
+    if (s && s.refresh_token) {
+      return sbReq("/auth/v1/token?grant_type=refresh_token", { body: { refresh_token: s.refresh_token } })
+        .then(function (r) { return sbSave(r).access_token; })
+        .catch(function (e) {
+          if (e.network) throw e;
+          var wasMember = s.user && !s.user.is_anonymous;
+          write(SB_KEY, null);
+          if (wasMember) { renderAcct(); var x = new Error("session expired"); x.code = "session_expired"; throw x; }
+          return sbAnon();
+        });
+    }
+    return sbAnon();
+  }
+  function authErr(e) {
+    if (e.network) return m("net");
+    var c = e.code || "";
+    if (c === "user_already_exists" || /already registered/i.test(e.message)) return t("err_dup");
+    if (c === "weak_password") return t("err_pw");
+    if (c === "invalid_credentials") return t("err_bad");
+    if (c === "email_not_confirmed") return m("unconf");
+    if (c === "validation_failed" && /email/i.test(e.message)) return t("err_email");
+    console.error("[MindCare] auth error", e.status, c, e.message);
+    return m("err_srv");
+  }
+
   var USERS = "mindcare.users", SESSION = "mindcare.session";
-  function currentUser() { var u = read(USERS, {}), e = read(SESSION, null); return e && u[e] ? u[e] : null; }
+  function currentUser() {
+    if (SB) {
+      var s = sbSession(), u = s && s.user;
+      if (!u || u.is_anonymous) return null;
+      return { name: (u.user_metadata && u.user_metadata.name) || (u.email || "").split("@")[0], email: u.email };
+    }
+    var us = read(USERS, {}), e = read(SESSION, null); return e && us[e] ? us[e] : null;
+  }
   function hash(pw, salt) {
     var data = new TextEncoder().encode(salt + pw);
     if (window.crypto && crypto.subtle) {
@@ -805,17 +941,25 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
     }
     return Promise.resolve(btoa(salt + pw));
   }
+  function resetChat() { convId = null; history.length = 0; log.textContent = ""; if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function logout() {
+    if (SB) { var s = sbSession(); if (s) sbReq("/auth/v1/logout?scope=local", { token: s.access_token }).catch(function () {}); write(SB_KEY, null); resetChat(); }
+    else write(SESSION, null);
+    renderAcct(); note(t("wel_out"));
+  }
   var acct = $("acctMain"), dlg = $("auth");
+  if (SB) { var demoNote = document.querySelector('[data-i18n="note"]'); if (demoNote) demoNote.hidden = true; }   // "stored only in this browser" would be false
   function renderAcct() {
     var u = currentUser();
     acct.textContent = "";
     function btn(cls, label, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); acct.appendChild(b); }
+    if (SB && convId) btn("ghost", m("new_chat"), function () { resetChat(); renderAcct(); input.focus(); });
     if (u) {
       var s = document.createElement("span"); s.className = "user";
       s.innerHTML = "<i aria-hidden='true'></i><b></b>"; s.querySelector("b").textContent = u.name;
       s.setAttribute("aria-label", t("connected") + u.name);
       acct.appendChild(s);
-      btn("ghost", t("logout"), function () { write(SESSION, null); renderAcct(); note(t("wel_out")); });
+      btn("ghost", t("logout"), logout);
     } else {
       btn("pill", t("login"), function () { openAuth("login"); });
     }
@@ -833,29 +977,50 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   $("authClose").onclick = function () { dlg.close(); };
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
   function note(text) { if (chat.classList.contains("open")) botSay(text); }   // only when the conversation is visible
+  // After signing in / up: the visible chat belongs to the previous identity, so swap it for this user's own history.
+  function signedIn(form, key, name) {
+    form.reset(); dlg.close();
+    if (SB) { resetChat(); renderAcct(); loadLatest().then(function () { note(t(key).replace("{n}", name)); }); }
+    else { renderAcct(); note(t(key).replace("{n}", name)); }
+  }
 
   $("signupForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var form = this, name = $("sName").value.trim(), email = $("sEmail").value.trim().toLowerCase(), pw = $("sPass").value;
-    var err = form.querySelector(".err"), users = read(USERS, {});
+    var err = form.querySelector(".err");
     if (name.length < 2) return void (err.textContent = t("err_name"));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return void (err.textContent = t("err_email"));
     if (pw.length < 8) return void (err.textContent = t("err_pw"));
+    if (SB) {
+      err.textContent = "";
+      return void sbReq("/auth/v1/signup", { body: { email: email, password: pw, data: { name: name } } }).then(function (r) {
+        if (r && r.access_token) { sbSave(r); signedIn(form, "wel_signup", name); }
+        else { tab("login"); $("lEmail").value = email; $("loginForm").querySelector(".err").textContent = m("confirm_mail"); }   // e-mail confirmation is enabled
+      }).catch(function (x) { err.textContent = authErr(x); });
+    }
+    var users = read(USERS, {});
     if (users[email]) return void (err.textContent = t("err_dup"));
     var salt = Math.random().toString(36).slice(2);
     hash(pw, salt).then(function (h) {
       users[email] = { name: name, email: email, salt: salt, hash: h }; write(USERS, users); write(SESSION, email);
-      form.reset(); dlg.close(); renderAcct(); note(t("wel_signup").replace("{n}", name));
+      signedIn(form, "wel_signup", name);
     });
   });
   $("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var form = this, email = $("lEmail").value.trim().toLowerCase(), pw = $("lPass").value, err = form.querySelector(".err");
+    if (SB) {
+      err.textContent = "";
+      return void sbReq("/auth/v1/token?grant_type=password", { body: { email: email, password: pw } }).then(function (r) {
+        var s = sbSave(r), n = (r.user && r.user.user_metadata && r.user.user_metadata.name) || email.split("@")[0];
+        if (!s) throw new Error("no session"); signedIn(form, "wel_login", n);
+      }).catch(function (x) { err.textContent = authErr(x); });
+    }
     var u = read(USERS, {})[email];
     if (!u) return void (err.textContent = t("err_bad"));
     hash(pw, u.salt).then(function (h) {
       if (h !== u.hash) return void (err.textContent = t("err_bad"));
-      write(SESSION, email); form.reset(); dlg.close(); renderAcct(); note(t("wel_login").replace("{n}", u.name));
+      write(SESSION, email); signedIn(form, "wel_login", u.name);
     });
   });
   renderAcct(); tab("signup"); ready = true;
@@ -921,286 +1086,13 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   refreshStatus();
   if (/checkout=success/.test(location.search)) { say("paid_check"); [2500, 6000, 12000].forEach(function (ms) { setTimeout(refreshStatus, ms); }); }
 
-  /* ---------- Contextual local engine (no API needed) ----------
-     Every message is classified (keywords in Darija/arabizi, French, Arabic, English), the recent history is read
-     (previous topic, repeated topic, ongoing grief, who was lost), and the reply is composed from parts while
-     avoiding recently used phrasing. */
+  /* ---------- Crisis safety net (NOT a chat engine) ----------
+     All normal replies come from the LLM through the server. This only matters when the server cannot answer
+     (offline, outage, safety filter) AND the person's message looks like a crisis: then a fixed message with
+     emergency numbers is shown instead of a bare error. */
   var norm = function (s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC"); };
-  var RX = {
-    crisis: /suicid|me tuer|en finir|envie de mourir|veux mourir|kill myself|end my life|want to die|self.?harm|me faire du mal|bghit nmou?t|n[9q]tel rassi|ma bghitch n3ich|انتحار|انتحر|[اأ]قتل نفسي|[اأ]موت|[اأ]ؤذي نفسي|[اأ]نهي حياتي|بغيت نموت|لا [اأ]ريد العيش/,
-    death: /\bmat\b|\bmatt?\b|mtat|twfa|twaff?a|twfat|deced|deces|\bmort\b|\bmorte\b|est mort|disparu|passed away|\bdied\b|\bdead\b|\bdeath\b|\bgrie[fv]|deuil|funeral|enterr|obseques|r7ma|rahma|yer7m|yr7m|توفي|توفيت|ماتت|مات|وفاة|جنازة|عزاء|رحمها|رحمه|(?:رحلت|رحل)\s*(?:أمي|امي|أبي|ابي)/,
-    loss: /perdu|perdue|\blost\b|fqedt|فقدت|فقدان/,
-    rahma: /r7ma|rahma|yer7m|yr7m|allah y|رحم/,
-    mom: /\bmere\b|maman|\bmom\b|\bmum\b|mother|\bmama\b|\bmma\b|ommi|\bomi\b|oummi|walida|والدتي|أمي|امي|ماما/,
-    dad: /\bpere\b|papa|\bdad\b|father|\bbaba\b|\bbba\b|\bwalid\b|lwalid|والدي|أبي|ابي|بابا/,
-    kin: /grand|jedda|jeddi|\bkhou|\bakh\b|sister|brother|frere|soeur|friend|sahbi|\bmari\b|husband|\bwife\b|zwji|صديق|أخي|أختي|جدتي|جدي|زوجي|زوجتي/,
-    neg: /\bpas\b|\bnot\b|jamais|never|machi|mashi|ma\w*ch\b|ماشي|لا /
-  };
-  var TOPICS = [
-    ["heavy", /ne peux plus|n'en peux plus|cant go on|can't go on|cannot go on|can't take it|unbearable|insupportable|ma9dertch nkml|ma9derch n3awd|ma 3ad 9der|ma9derch nsber|لا أستطيع الاستمرار|لم أعد أحتمل|ما عدت أحتمل|ما قادرش/],
-    ["thanks", /merci|thank|ch?okran|shokran|شكر/],
-    ["calm", /calm|respir|apais|relax|breath|detend|souffl|nrta7|ntrelax|هد[اأ]|هدوء|استرخ|تنفس|رتاح/],
-    ["sleep", /dorm|sommeil|insomni|sleep|n3es|nn3es|نوم|[اأ]رق|[اأ]نام|نعس/],
-    ["vent", /confier|\bvent\b|need to talk|talk to|nhder|n9ol lik|فضفض|[اأ]تحدث|[اأ]تكلم/],
-    ["ask", /nswlk|nsawlk|nsewlk|bghit nsewl|poser une question|ask you|ask something|سؤال|نسولك|نسألك/],
-    ["advice", /que faire|quoi faire|what should i do|what do i do|chno ndir|kifach ndir|ach ndir|ماذا أفعل|شنو ندير|كيف أتصرف/],
-    ["anxiety", /stress|anxi|angoiss|panique|peur|inquiet|nerveu|worr|panic|afraid|khayef|khouf|mkhenn?e[qk]|mkhnk|mqlq|tawattor|توتر|قلق|خوف|خائف|ضغط|مخنوق/],
-    ["lonely", /seul|solitude|lonely|alone|bo7di|bohdi|bo7da|wa7di|b7di|وحيد|وحدة|وحدي/],
-    ["sad", /triste|deprim|vide|pleur|sad|empty|cry|7zin|hzin|7ezn|hezn|dayer|حزن|حزين|بكاء|[اأ]بكي/],
-    ["anger", /colere|enerv|furieu|angry|frustr|ghadban|ghdab|m9ewwed|غضب|غاضب/],
-    ["tired", /deborde|epuis|fatigu|burn.?out|overwhelm|exhaust|tired|3yit|3ayyan|t3ebt|تعب|[اإ]رهاق|مرهق|منهك/],
-    ["work", /travail|boulot|patron|examen|etude|ecole|\bfac\b|\bwork|\bjob\b|\bboss\b|\bexam|study|school|khdma|khedma|9raya|qraya|امتحان|شغل|دراسة|مدير/],
-    ["family", /famille|parents|family|3a2ila|3ayla|walidin|عائلة|أسرة|أهلي|اهلي/],
-    ["relation", /copine|copain|rupture|\bex\b|breakup|girlfriend|boyfriend|partner|7biba|7bibi|khyana|حبيب|خطيب|انفصال/],
-    ["better", /mieux|better|labas|mzyan|bikhir|hamdulah|l7amdolilah|content|heureux|happy|أحسن|بخير|الحمد|سعيد|فرحان/],
-    ["greet", /^(?:(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|salam|slm)\b|مرحبا|السلام|[اأ]هلا)/]
-  ];
-  function detect(text) {
-    var s = norm(text).replace(/mort de rire|dead tired|deadline|dead end/g, ""), o = { s: s, topic: "other", rel: null, rahma: RX.rahma.test(s), short: false };
-    o.rel = RX.mom.test(s) ? "mother" : RX.dad.test(s) ? "father" : RX.kin.test(s) ? "loved" : null;
-    if (RX.crisis.test(s)) { o.topic = "crisis"; return o; }
-    if (RX.death.test(s) || (RX.loss.test(s) && o.rel)) { o.topic = "grief"; return o; }
-    for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i][1].test(s)) { o.topic = TOPICS[i][0]; break; }
-    if ((o.topic === "greet" || o.topic === "thanks") && s.length > 30) o.topic = "other";
-    if (o.topic === "better" && RX.neg.test(s)) o.topic = "sad";
-    o.short = o.topic === "other" && s.split(/\s+/).length <= 3;
-    return o;
-  }
-  function context() {
-    var us = history.filter(function (m) { return m.role === "user"; }).map(function (m) { return detect(m.content); });
-    var now = us.pop() || detect(""), prev = us.slice(-6), depth = 0, grief = null, gTurns = 0, i;
-    for (i = prev.length - 1; i >= 0 && prev[i].topic === now.topic; i--) depth++;
-    prev.forEach(function (d, k) { if (d.topic === "grief") { grief = d; gTurns = prev.length - k; } });
-    return { now: now, last: prev[prev.length - 1] || null, depth: depth, grief: grief, gTurns: gTurns, turn: us.length + 1 };
-  }
-
-  var R = {
-    fr: {
-      crisis: ["Ce que vous vivez compte, et je m’inquiète pour vous. Vous méritez une aide humaine tout de suite : appelez les urgences de votre pays (15 au Maroc, 112 en Europe) ou rendez-vous aux urgences les plus proches. Si vous le pouvez, prévenez une personne de confiance et ne restez pas seul(e). Je reste ici avec vous. Êtes-vous en sécurité en ce moment ?"],
-      crisis2: ["Je suis toujours là, et votre sécurité passe avant tout. Y a-t-il quelqu’un près de vous que vous pouvez appeler ou rejoindre maintenant ? Si vous pensez passer à l’acte, contactez les urgences (15 au Maroc, 112 en Europe) tout de suite."],
-      heavy: ["Cela a l’air vraiment trop lourd à porter, et je vous entends. Vous n’avez pas à tout tenir seul(e). Est-ce que, par moments, vous pensez à vous faire du mal ou à disparaître ? Vous pouvez me le dire sans crainte."],
-      thanks: ["Avec plaisir. Je reste là tant que vous en avez besoin.", "C’est naturel. Si autre chose vous pèse, je suis là."],
-      greet: ["Bonjour, je suis content(e) que vous soyez là. Comment vous sentez-vous en ce moment ?"],
-      greetAgain: ["Re-bonjour. Voulez-vous poursuivre là où nous en étions, ou parler d’autre chose ?"],
-      calm: ["Essayons ensemble : inspirez par le nez en comptant jusqu’à 4, retenez 2 secondes, puis expirez lentement en comptant jusqu’à 6. Répétez cinq fois en relâchant les épaules. Comment vous sentez-vous après ?", "Posons-nous un instant : nommez 3 choses que vous voyez, 2 que vous entendez, 1 que vous sentez sur votre peau. Que remarquez-vous ?"],
-      sleep: ["Les nuits sans sommeil sont épuisantes. Éloigner les écrans une demi-heure avant de dormir et noter ce qui vous préoccupe sur papier peut aider. Qu’est-ce qui occupe votre esprit le soir ?", "Quand le sommeil se dérobe, forcer n’aide pas toujours. Une lumière douce, un souffle lent, et laisser les pensées passer. Depuis combien de temps dormez-vous mal ?"],
-      vent: ["Je suis là, prenez le temps qu’il faut. Il n’y a pas de bonne façon de commencer : dites ce qui vous vient."],
-      ask: ["Bien sûr, posez-moi votre question, je vous écoute."],
-      advice: ["Je n’ai pas de réponse toute faite, mais on peut regarder cela ensemble sans vous presser. Qu’avez-vous déjà essayé, ou qu’est-ce qui vous semble possible, même un tout petit pas ?"],
-      better: ["Cela me fait plaisir à entendre. Qu’est-ce qui vous a aidé(e) aujourd’hui ?"],
-      short: ["Je vous entends, prenez votre temps.", "D’accord. Je reste avec vous."],
-      a_anxiety: ["Ce stress a l’air pesant, et c’est tout à fait compréhensible.", "Je comprends que vous vous sentiez sous tension."],
-      q_anxiety: ["Qu’est-ce qui l’alimente le plus en ce moment ?", "Où ressentez-vous cette tension dans votre corps ?"],
-      t_anxiety: ["Vous n’avez rien à résoudre tout de suite : si cela vous aide, on peut ralentir avec un exercice de respiration. Voulez-vous essayer ?"],
-      a_sad: ["Je suis désolé(e) que vous traversiez cela. Ce que vous ressentez est légitime.", "Merci de me le confier. Vous n’avez pas à porter cela seul(e) ici."],
-      q_sad: ["Voulez-vous me raconter ce qui a fait monter cette tristesse ?", "Depuis quand vous sentez-vous ainsi ?"],
-      t_sad: ["Parfois, nommer un petit moment qui allège un peu, même une minute, aide à tenir. Y en a-t-il eu un récemment ?"],
-      a_lonely: ["Se sentir seul(e) avec tout cela est difficile, et vous avez bien fait de l’écrire ici."],
-      q_lonely: ["Y a-t-il une personne, même une seule, à qui vous aimeriez vous confier ?"],
-      a_anger: ["On dirait que quelque chose vous a vraiment touché(e). La colère signale souvent une limite franchie."],
-      q_anger: ["Que s’est-il passé exactement ?"],
-      a_tired: ["Vous semblez porter beaucoup en ce moment, et la fatigue le montre."],
-      q_tired: ["Quelle serait la seule chose qui pourrait vous alléger aujourd’hui ?"],
-      t_tired: ["Un vrai repos, même court, compte : cinq minutes sans écran ni tâche. Qu’est-ce qui vous ressourçait d’habitude ?"],
-      a_work: ["Le travail ou les études peuvent peser lourd, surtout quand la pression s’accumule."],
-      q_work: ["Qu’est-ce qui vous pèse le plus : la charge, les personnes ou la peur de mal faire ?"],
-      a_family: ["La famille touche à ce qu’il y a de plus sensible, et ce n’est jamais simple."],
-      q_family: ["Que s’est-il passé avec vos proches, et comment l’avez-vous vécu ?"],
-      a_relation: ["Les relations peuvent faire très mal quand elles nous bousculent."],
-      q_relation: ["Comment vous sentez-vous par rapport à cette personne, là, maintenant ?"],
-      a_other: ["Je vous suis.", "Merci de partager cela."],
-      q_other: ["Pouvez-vous m’en dire un peu plus ?", "Qu’est-ce que cela provoque en vous, là, maintenant ?", "Qu’aimeriez-vous que cette conversation vous apporte ?"],
-      g_mother: ["Je suis profondément désolé(e) pour la perte de votre mère. Perdre sa maman est l’une des douleurs les plus grandes qui soient."],
-      g_father: ["Je suis profondément désolé(e) pour la perte de votre père. Cette absence peut laisser un vide immense."],
-      g_loved: ["Je suis vraiment désolé(e) pour votre perte. Perdre quelqu’un que l’on aime bouleverse tout."],
-      g_space: ["Il n’y a rien à faire ni à ressentir « comme il faut » : pleurer, se taire, être en colère ou engourdi(e), tout cela fait partie du deuil, et vous pouvez prendre tout le temps nécessaire."],
-      g_lean: ["Si vous le pouvez, entourez-vous de personnes de confiance, famille ou amis, et si la douleur devient trop lourde (sommeil, appétit, envie de disparaître), un médecin, un psychologue ou un service d’écoute près de chez vous peut vous soutenir."],
-      g_follow: ["Je suis là, sans rien attendre de vous. Il n’y a pas de rythme à suivre dans le chagrin.", "Merci de me faire confiance avec cette douleur. Vous n’avez pas à aller mieux vite.", "Ce que vous ressentez a sa place ici, quelle que soit sa forme."],
-      g_ask_mother: ["Si vous en avez envie, parlez-moi d’elle : de ce qui vous manque ou d’un souvenir. Sinon, nous pouvons simplement rester là."],
-      g_ask_father: ["Si vous en avez envie, parlez-moi de lui : de ce qui vous manque ou d’un souvenir. Sinon, nous pouvons simplement rester là."],
-      g_ask_loved: ["Si vous en avez envie, parlez-moi de cette personne, ou de ce moment-ci. Sinon, je reste simplement avec vous."]
-    },
-    en: {
-      crisis: ["What you’re going through matters, and I’m worried about you. You deserve human help right now: please call your local emergency number or go to the nearest emergency room. If you can, tell someone you trust and try not to be alone. I’m staying right here with you. Are you safe at this moment?"],
-      crisis2: ["I’m still here, and your safety comes first. Is there someone near you that you can call or go to right now? If you feel you might act on these thoughts, please contact emergency services immediately."],
-      heavy: ["That sounds like far too much to carry, and I hear you. You don’t have to hold it all alone. Do you sometimes think about hurting yourself or not being here? You can tell me honestly."],
-      thanks: ["You’re welcome. I’m here for as long as you need.", "Of course. If something else weighs on you, I’m here."],
-      greet: ["Hello, I’m glad you’re here. How are you feeling right now?"],
-      greetAgain: ["Hi again. Would you like to continue where we left off, or talk about something else?"],
-      calm: ["Let’s try this together: breathe in through your nose for 4, hold for 2, then breathe out slowly for 6. Repeat five times and let your shoulders drop. How do you feel afterwards?", "Let’s ground ourselves: name 3 things you see, 2 you hear and 1 you feel on your skin. What do you notice?"],
-      sleep: ["Sleepless nights are exhausting. Putting screens away half an hour before bed and writing down what’s on your mind can help. What tends to fill your head at night?", "When sleep won’t come, forcing it rarely helps. Try soft light, slow breaths and letting thoughts drift by. How long has sleep been difficult?"],
-      vent: ["I’m here, take all the time you need. There’s no right way to begin: say whatever comes up."],
-      ask: ["Of course, go ahead and ask me anything. I’m listening."],
-      advice: ["I don’t have a ready-made answer, but we can look at it together without rushing. What have you already tried, or what feels possible, even a tiny step?"],
-      better: ["I’m glad to hear that. What helped you today?"],
-      short: ["I hear you, take your time.", "Okay. I’m staying with you."],
-      a_anxiety: ["That sounds like a lot of stress, and it makes sense.", "I hear how tense you feel."],
-      q_anxiety: ["What’s feeding it the most right now?", "Where do you feel it in your body?"],
-      t_anxiety: ["You don’t have to solve anything this minute. If it helps, we can slow down with a breathing exercise. Want to try?"],
-      a_sad: ["I’m sorry you’re going through this. What you feel is valid.", "Thank you for trusting me with that. You don’t have to carry it alone here."],
-      q_sad: ["Would you like to tell me what brought this sadness on?", "How long have you felt this way?"],
-      t_sad: ["Sometimes naming one small moment that eased things, even for a minute, helps. Has there been one lately?"],
-      a_lonely: ["Feeling alone with all of this is hard, and I’m glad you wrote it here."],
-      q_lonely: ["Is there one person, even just one, you’d like to open up to?"],
-      a_anger: ["It sounds like something really hit a nerve. Anger often points to a boundary being crossed."],
-      q_anger: ["What exactly happened?"],
-      a_tired: ["You sound like you’re carrying a lot, and the tiredness shows it."],
-      q_tired: ["What’s one thing that could lighten the load today?"],
-      t_tired: ["Real rest counts, even a short one: five minutes without screens or tasks. What used to recharge you?"],
-      a_work: ["Work or studies can weigh heavily, especially when pressure builds up."],
-      q_work: ["What weighs on you most: the workload, the people, or the fear of failing?"],
-      a_family: ["Family touches the most sensitive places, and it’s never simple."],
-      q_family: ["What happened with your loved ones, and how did it feel?"],
-      a_relation: ["Relationships can hurt deeply when they shake us."],
-      q_relation: ["How do you feel about this person, right now?"],
-      a_other: ["I’m following you.", "Thank you for sharing that."],
-      q_other: ["Can you tell me a little more?", "What does it stir up in you right now?", "What would you like this conversation to give you?"],
-      g_mother: ["I’m so deeply sorry about the loss of your mother. Losing a mom is one of the greatest pains there is."],
-      g_father: ["I’m so deeply sorry about the loss of your father. That absence can leave an enormous void."],
-      g_loved: ["I’m truly sorry for your loss. Losing someone you love shakes everything."],
-      g_space: ["There’s no right way to feel or act: crying, silence, anger or numbness are all part of grief, and you can take all the time you need."],
-      g_lean: ["If you can, stay close to people you trust, family or friends, and if the pain becomes too heavy (sleep, appetite, wishing to disappear), a doctor, a therapist or a local support service can help."],
-      g_follow: ["I’m here, expecting nothing from you. Grief has no schedule.", "Thank you for trusting me with this pain. You don’t have to feel better quickly.", "Whatever you feel has a place here, in any shape."],
-      g_ask_mother: ["If you’d like, tell me about her: what you miss, or a memory. Otherwise we can simply stay here."],
-      g_ask_father: ["If you’d like, tell me about him: what you miss, or a memory. Otherwise we can simply stay here."],
-      g_ask_loved: ["If you’d like, tell me about this person, or about this moment. Otherwise I’ll simply stay with you."]
-    },
-    ar: {
-      crisis: ["ما تمرّ به مهم، وأنا قلق عليك. تستحق مساعدة بشرية الآن: اتصل بالطوارئ في بلدك (15 في المغرب، 112 في أوروبا) أو توجّه إلى أقرب قسم طوارئ. وإن استطعت، أخبر شخصًا تثق به ولا تبقَ وحدك. أنا هنا معك. هل أنت في أمان الآن؟"],
-      crisis2: ["ما زلت هنا، وسلامتك أهم شيء. هل يوجد شخص قريب يمكنك الاتصال به أو الذهاب إليه الآن؟ وإن شعرت أنك قد تؤذي نفسك فاتصل بالطوارئ فورًا (15 في المغرب)."],
-      heavy: ["يبدو هذا أثقل من أن يُحتمل، وأنا أسمعك. لست مضطرًا لحمل كل شيء وحدك. هل تراودك أحيانًا أفكار بإيذاء نفسك أو بألا تكون هنا؟ يمكنك أن تخبرني بصراحة."],
-      thanks: ["على الرحب والسعة. أنا هنا ما دمت تحتاجني.", "بكل سرور. وإن كان شيء آخر يثقل عليك فأنا هنا."],
-      greet: ["مرحبًا، سعيد بوجودك هنا. كيف تشعر الآن؟"],
-      greetAgain: ["أهلًا مجددًا. هل تود أن نكمل من حيث توقفنا أم نتحدث في شيء آخر؟"],
-      calm: ["لنجرّب معًا: خذ شهيقًا من أنفك وعدّ إلى 4، ثم احبس نفسك ثانيتين، وازفر ببطء وعدّ إلى 6. كرّر ذلك خمس مرات وأرخِ كتفيك. كيف تشعر بعد ذلك؟", "لنثبّت أنفسنا لحظة: سمِّ 3 أشياء تراها، وشيئين تسمعهما، وشيئًا تحسّه على جلدك. ماذا تلاحظ؟"],
-      sleep: ["الليالي بلا نوم مُرهقة. قد يفيدك إبعاد الشاشات نصف ساعة قبل النوم وكتابة ما يشغل بالك على ورقة. ما الذي يشغل بالك في الليل؟", "عندما يهرب النوم، لا يفيد الإجبار غالبًا. جرّب ضوءًا خافتًا وأنفاسًا بطيئة ودع الأفكار تمرّ. منذ متى والنوم صعب؟"],
-      vent: ["أنا هنا، خذ وقتك. لا توجد طريقة صحيحة للبدء: قل ما يخطر ببالك."],
-      ask: ["بالطبع، تفضّل اسألني، أنا أصغي إليك."],
-      advice: ["ليس لدي جواب جاهز، لكن يمكننا النظر فيه معًا دون استعجال. ما الذي جرّبته أو ما الخطوة الصغيرة التي تبدو ممكنة؟"],
-      better: ["يسعدني سماع ذلك. ما الذي ساعدك اليوم؟"],
-      short: ["أسمعك، خذ وقتك.", "حسنًا. أنا باقٍ معك."],
-      a_anxiety: ["يبدو أن هذا التوتر ثقيل عليك، وهذا مفهوم تمامًا.", "أفهم أنك تشعر بالضغط."],
-      q_anxiety: ["ما الذي يزيده أكثر الآن؟", "في أي مكان من جسدك تشعر بهذا التوتر؟"],
-      t_anxiety: ["لست مضطرًا لحل شيء الآن. إن أحببت يمكننا التمهّل بتمرين تنفّس. هل تود المحاولة؟"],
-      a_sad: ["يؤسفني أنك تمرّ بهذا. ما تشعر به مشروع.", "شكرًا لأنك وثقت بي. لست مضطرًا لحمله وحدك."],
-      q_sad: ["هل تود أن تخبرني بما أدى إلى هذا الحزن؟", "منذ متى تشعر هكذا؟"],
-      t_sad: ["أحيانًا يفيد أن نتذكر لحظة صغيرة خفّفت عنا ولو دقيقة. هل حدثت لحظة كهذه مؤخرًا؟"],
-      a_lonely: ["الشعور بالوحدة مع كل هذا صعب، وأحسنت بكتابته هنا."],
-      q_lonely: ["هل هناك شخص واحد، ولو واحد، تود أن تفتح له قلبك؟"],
-      a_anger: ["يبدو أن شيئًا ما أصابك بعمق. الغضب غالبًا يدل على حدٍّ تم تجاوزه."],
-      q_anger: ["ماذا حدث بالضبط؟"],
-      a_tired: ["يبدو أنك تحمل الكثير الآن، والتعب يدل على ذلك."],
-      q_tired: ["ما الشيء الواحد الذي قد يخفف عنك اليوم؟"],
-      t_tired: ["الراحة الحقيقية مهمة ولو قصيرة: خمس دقائق دون شاشة أو مهام. ما الذي كان يعيد إليك طاقتك عادةً؟"],
-      a_work: ["العمل أو الدراسة قد يثقلان الكاهل، خصوصًا حين يتراكم الضغط."],
-      q_work: ["ما الأكثر ثقلًا عليك: الكمّ، أم الأشخاص، أم الخوف من الفشل؟"],
-      a_family: ["العائلة تمسّ أكثر الأماكن حساسية، وليس الأمر سهلًا أبدًا."],
-      q_family: ["ماذا حدث مع أهلك، وكيف عشت ذلك؟"],
-      a_relation: ["العلاقات قد تؤلم كثيرًا حين تهزّنا."],
-      q_relation: ["كيف تشعر تجاه هذا الشخص الآن؟"],
-      a_other: ["أنا معك.", "شكرًا لمشاركتي هذا."],
-      q_other: ["هل تستطيع أن تخبرني بالمزيد؟", "ماذا يثير فيك ذلك الآن؟", "ماذا تود أن تقدّمه لك هذه المحادثة؟"],
-      g_mother: ["أعزّيك من قلبي في فقد والدتك. فقدان الأم من أكبر الأوجاع."],
-      g_father: ["أعزّيك من قلبي في فقد والدك. غيابه قد يترك فراغًا هائلًا."],
-      g_loved: ["أعزّيك من قلبي في فقدك. فقد من نحب يهزّ كل شيء."],
-      g_space: ["لا توجد طريقة «صحيحة» للشعور: البكاء أو الصمت أو الغضب أو الخدر كلها جزء من الحزن، وخذ كل الوقت الذي تحتاجه."],
-      g_lean: ["إن استطعت فاقترب ممن تثق بهم من العائلة والأصدقاء، وإن صار الألم أثقل من اللازم (النوم، الشهية، تمنّي الاختفاء) فيمكن لطبيب أو أخصائي نفسي أو خدمة دعم قريبة منك أن تساندك."],
-      g_follow: ["أنا هنا ولا أطلب منك شيئًا. ليس للحزن جدول زمني.", "شكرًا لأنك ائتمنتني على هذا الألم. لست مضطرًا لأن تتحسن بسرعة.", "كل ما تشعر به له مكان هنا، بأي شكل كان."],
-      g_ask_mother: ["إن أحببت، حدّثني عنها: عمّا تشتاق إليه أو عن ذكرى. وإلا فيمكننا أن نبقى هنا معًا."],
-      g_ask_father: ["إن أحببت، حدّثني عنه: عمّا تشتاق إليه أو عن ذكرى. وإلا فيمكننا أن نبقى هنا معًا."],
-      g_ask_loved: ["إن أحببت، حدّثني عن هذا الشخص أو عن هذه اللحظة. وإلا فسأبقى معك فحسب."]
-    },
-    dr: {
-      crisis: ["Li katmerr bih mohim bzaf, o ana khayef 3lik. Khassek mosa3ada men nas daba: ttsel b l'ourgence (15 f lmaghrib, 112 f ourouba) wla sir l'ourgence l9rib lik. Ila 9derti, 3lem chi wa7ed katitiq fih o ma tbqach wa7dek. Ana hna m3ak. Wach nta f aman daba?"],
-      crisis2: ["Mazal ana hna, o salamtek hiya l'awla. Wach kayn chi wa7ed 9rib lik t9der tconectih wla tmchi 3ndo daba? Ila 7ssiti rassek ghadi t2dih, ttsel b l'ourgence (15) daba."],
-      heavy: ["Kayban li hadchi tqil bzaf 3lik, o kansm3ek. Ma khassekch tchilou wa7dek. Wach kay3ti lik l7al b3d lmarrat tfekker t2di rassek wla tkhtefi? T9der t9olha lia b sraha."],
-      thanks: ["Bla jmil, ana hna ma bghiti.", "Mrehba. Ila kayn chi 7aja okhra tqila 3lik, ana hna."],
-      greet: ["Salam, mer7ba bik! Kifach kat7ess daba?"],
-      greetAgain: ["Salam mera khra. Bghiti nkmlou men fin wqefna wla nhdro f chi 7aja okhra?"],
-      calm: ["Yallah njerrbou b3ad: dkhel nefes men mnkherek f 4 tawani, 7bess 2, o khrej b chwiya f 6. 3awed 5 merrat o hbbet ktafek. Kifach wlat l7ala men b3d?", "Nrtahou chwiya: gol lia 3 d l7wayj li kat chof, 2 li kat sm3, o 7aja wa7da kat7ess biha 3la jildek. Chno lahdti?"],
-      sleep: ["Lyali bla n3as katt3eb bzaf. Jerreb tb3ed tilifon b nos sa3a 9bel ma tn3es o kteb 3la wra9a chno kayfekker fik. Chno kaydour f balek f lil?", "Ila n3as hareb, ma kaynfa3ch tforci. Dwe khfif, tnefes b chwiya o khelli l afkar tmchi. Men imta nta ma kat n3esch mzyan?"],
-      vent: ["Ana hna, khod wa9tek. Ma kayn 7ta tari9a ghalta bach tbda: gol li jak f balek."],
-      ask: ["Akid, tfeddel sewlni, kan sm3ek."],
-      advice: ["Ma 3andich jawab jahez, walakin n9dro nchoufouh b3ad bla ma nesta3jlou. Chno jerrebti nta, wla achno kayban lik mumkin, wlew f khotwa sghira?"],
-      better: ["Ferhet bik. Chno li 3awnek lyoum?"],
-      short: ["Kansm3ek, khod wa9tek.", "Wakha. Ana m3ak."],
-      a_anxiety: ["Kanfhem belli had stress tqil 3lik, o hadchi tabi3i.", "Kayban lia belli mtawter bzaf."],
-      q_anxiety: ["Chno li kaytiqel 3lik bzaf daba?", "Fin kat7ess b had tawattor f jismek?"],
-      t_anxiety: ["Ma khassekch t7ell kolchi daba. Ila bghiti n9dro nhbtou b tmrin dyal tnefous. Bghiti njerrbouh?"],
-      a_sad: ["Mt2assef 3la li katmerr bih. Li kat7ess bih 3adi.", "Chokran 3la tiqa. Ma khassekch tchil hadchi wa7dek hna."],
-      q_sad: ["Bghiti t7ki lia chno wqe3 o jab had l7zn?", "Men imta nta kat7ess hakka?"],
-      t_sad: ["Wa7ed lmarra kay3awen nfekkro f lahda sghira khfefat 3lina wlew dqiqa. Wach kant chi wa7da mou5erran?"],
-      a_lonely: ["Safi sa3b t7ess rassek wa7dek m3a kolchi, o 7senti li ktebti hadchi hna."],
-      q_lonely: ["Wach kayn chi wa7ed, wlew wa7ed, li bghiti tfth lih qalbek?"],
-      a_anger: ["Kayban belli chi 7aja jer7atek bzaf. L ghadab kaybayen ila chi 7edd t3adda 3la 7e9ek."],
-      q_anger: ["Chno wqe3 bdbt?"],
-      a_tired: ["Kayban lia belli kat7mel bzaf daba, o t3eb kaybayn."],
-      q_tired: ["Achno l 7aja lwa7da li t9der t7iyd 3lik lyoum?"],
-      t_tired: ["Rra7a s7i7a mohima wlew 9sira: 5 d d9ayeq bla tilifon wla khedma. Chno kan kay3awnek tchari lyoum 9bel?"],
-      a_work: ["Lkhedma wla l9raya imken ytqlou bzaf, khasa ila t7ssal l'pression."],
-      q_work: ["Chno li tqil 3lik akter: l7mel, nas, wla lkhouf men lfchal?"],
-      a_family: ["L3a2ila kat touch 7ssas blayes, o machi abadan sahla."],
-      q_family: ["Chno wqe3 m3a ahlek, o kifach 3ichti hadchi?"],
-      a_relation: ["Lta3alo9at imken ywj3ou bzaf ila hezzouna."],
-      q_relation: ["Kifach kat7ess tjah had chakhs daba?"],
-      a_other: ["Kan tab3ek.", "Chokran 3la had lhedra."],
-      q_other: ["T9der t9ol lia chwiya bzaf?", "Chno kayw9e3 fik daba?", "Ana m3ak. Chno bghiti had lhedra tfidek?"],
-      g_mother: ["Ta3azi l7arra f mama dyalek. Allah yer7mha. Fe9d lwalida men akbar l'awja3 li kaynin."],
-      g_father: ["Ta3azi l7arra f bak. Allah yer7mou. Ghiabou imken ykhelli fragh kbir."],
-      g_loved: ["Ta3azi l7arra f li fqedti. Fe9d chi wa7ed kan7ebbouh kay7rrek kolchi."],
-      g_space: ["Ma kayn 7ta tari9a \"s7i7a\" bach t7ess: l bka, s sokout, l ghadab wla lkhdar, kolchi mn l7zn, o khod l wa9t li bghiti."],
-      g_lean: ["Ila 9derti, 9arreb l nas li kat tiq fihom men l3a2ila o s7ab, o ila wlat l'awja3 tqila bzaf (n3as, chhiya, tmenni tkhtefi) tbib wla psychologue wla blassa dyal dem3 9riba lik imken y3awnouk."],
-      g_follow: ["Ana hna, ma kan tlob mnek walo. L7zn ma 3ndo ta9wim.", "Chokran 3la tiqa f had l'alam. Ma khassekch tdwi b sor3a.", "Li kat7ess bih 3ndo blasto hna, b ay chekl."],
-      g_ask_mother: ["Ila bghiti, 7di lia 3liha: chno kat tchtaq lih wla chi dikra. Wla n9dro nb9aw hna ghir b3ad."],
-      g_ask_father: ["Ila bghiti, 7di lia 3lih: chno kat tchtaq lih wla chi dikra. Wla n9dro nb9aw hna ghir b3ad."],
-      g_ask_loved: ["Ila bghiti, 7di lia 3la had chakhs wla 3la had lhdt. Wla ghadi nb9a m3ak ghir."]
-    }
-  };
-
-  var recent = {};
-  function pool(k) { return R[cur][k] || R.fr[k] || []; }
-  function pick(k) {
-    var p = pool(k); if (!p.length) return "";
-    var r = recent[k] = recent[k] || [], ok = [], i;
-    for (i = 0; i < p.length; i++) if (r.indexOf(i) < 0) ok.push(i);
-    if (!ok.length) { r.length = 0; for (i = 0; i < p.length; i++) ok.push(i); }
-    var j = ok[Math.floor(Math.random() * ok.length)];
-    r.push(j); if (r.length > Math.max(1, p.length - 1)) r.shift();
-    return p[j];
-  }
-  function botTexts(n) { return history.filter(function (m) { return m.role === "assistant"; }).slice(-n).map(function (m) { return m.content; }); }
-
-  function compose(c) {
-    var d = c.now, tp = d.topic, parts = [], rel = d.rel || (c.grief && c.grief.rel) || "loved";
-    var relKey = rel === "mother" ? "mother" : rel === "father" ? "father" : "loved";
-    var inGrief = !!c.grief && ["other", "sad", "lonely", "tired", "anxiety", "thanks", "short", "better"].indexOf(tp) >= 0;
-    if (tp === "crisis") return { text: pick(c.last && c.last.topic === "crisis" ? "crisis2" : "crisis"), crisis: true };
-    if (tp === "grief" || inGrief) {
-      var rahma = (d.rahma || (c.grief && c.grief.rahma)) && (cur === "dr" || cur === "ar");
-      if (tp === "grief" && !c.grief) {
-        if (rahma) parts.push(cur === "ar" ? (relKey === "father" ? "رحمه الله." : "رحمها الله.") : (relKey === "father" ? "Allah yer7mou." : "Allah yer7mha."));
-        parts.push(pick("g_" + relKey), pick("g_space"), pick("g_lean"), pick("g_ask_" + relKey));
-      } else {
-        parts.push(pick("g_follow"), pick("g_ask_" + relKey));
-        if (c.gTurns % 3 === 0) parts.push(pick("g_lean"));
-      }
-      return { text: parts.join(" ") };
-    }
-    if (tp === "greet" && c.turn > 1) tp = "greetAgain";
-    if (["heavy", "thanks", "greet", "greetAgain", "calm", "sleep", "vent", "ask", "advice", "better"].indexOf(tp) >= 0) return { text: pick(tp) };
-    if (!pool("a_" + tp).length) tp = "other";
-    if (d.short && c.last && pool("q_" + c.last.topic).length && c.last.topic !== "grief") return { text: pick("short") + " " + pick("q_" + c.last.topic) };
-    parts.push(pick("a_" + tp));
-    parts.push(c.depth >= 1 && pool("t_" + tp).length ? pick("t_" + tp) : pick("q_" + tp));
-    return { text: parts.join(" ") };
-  }
-  function localReply() {
-    var c = context(), seen = botTexts(6), out, n = 0;
-    do { out = compose(c); n++; } while (seen.indexOf(out.text) >= 0 && n < 6 && !out.crisis);
-    if (seen.indexOf(out.text) >= 0 && !out.crisis) out.text += " " + pick("q_other");
-    return out;
-  }
-
+  var CRISIS_RX = /suicid|me tuer|en finir|envie de mourir|veux mourir|kill myself|end my life|want to die|self.?harm|me faire du mal|bghit nmou?t|n[9q]tel rassi|ma bghitch n3ich|انتحار|انتحر|[اأ]قتل نفسي|[اأ]موت|[اأ]ؤذي نفسي|[اأ]نهي حياتي|بغيت نموت|لا [اأ]ريد العيش/;
+  function crisisLike(text) { return CRISIS_RX.test(norm(text)); }
 
   /* ---------- Chat UI ---------- */
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1238,45 +1130,82 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
     setTimeout(function () { intro.hidden = true; toBottom(); }, 700);
   }
 
-  function systemPrompt() { return SYSTEM_PROMPT + " Réponds uniquement en : " + META[cur].ai + "."; }
-  function callApi(url, headers, body, extract) {
-    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, API_TIMEOUT_MS) : null;
-    return fetch(url, { method: "POST", headers: headers, body: body, signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(extract)
-      .finally(function () { if (timer) clearTimeout(timer); });
+  /* ---------- Talking to the server (Edge Function "chat") ----------
+     No local fallback replies: if something fails, the person sees an honest message and the real reason is
+     logged to the console. */
+  function chatErr(kind, detail) { var e = new Error(kind); e.kind = kind; e.detail = detail; return e; }
+  function kindOf(status, code) {
+    if (status === 401) return "need_login";
+    if (status === 429) return "rate";
+    if (status === 422 && code === "blocked") return "blocked";
+    if (code === "message_too_long") return "too_long";
+    if (code === "ai_not_configured" || code === "ai_config") return "ai_cfg";
+    return "ai_down";
   }
-  function viaEndpoint() {
-    return callApi(BACKEND_ENDPOINT, { "Content-Type": "application/json" }, JSON.stringify({ lang: cur, system: systemPrompt(), messages: history.slice(-12) }), function (j) { return j && j.reply; });
-  }
-  function viaGemini() {
-    var msgs = history.slice(-12); while (msgs.length && msgs[0].role !== "user") msgs.shift();   // Gemini wants a user turn first
-    var body = {
-      systemInstruction: { parts: [{ text: systemPrompt() }] },
-      contents: msgs.map(function (m) { return { role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }; }),
-      generationConfig: { temperature: 0.9, maxOutputTokens: 320 }
-    };
-    return callApi(GEMINI_ENDPOINT.replace("{model}", encodeURIComponent(GEMINI_MODEL)), { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY }, JSON.stringify(body),
-      function (j) { return j.candidates[0].content.parts.map(function (p) { return p.text || ""; }).join("").trim(); });
-  }
-  function respond() {
-    var local = localReply(), wait = new Promise(function (r) { setTimeout(r, 700 + Math.random() * 500); });
-    var useApi = !local.crisis && (BACKEND_ENDPOINT || GEMINI_API_KEY) && navigator.onLine !== false;   // crisis message is always the built-in one
-    if (!useApi) return wait.then(function () { return local.text; });
-    var remote = (BACKEND_ENDPOINT ? viaEndpoint() : viaGemini()).catch(function () { return null; });   // any failure falls back silently
-    return Promise.all([remote, wait]).then(function (r) {
-      var txt = r[0] && String(r[0]).trim();
-      return txt && botTexts(3).indexOf(txt) < 0 ? txt : local.text;
+  function callChat(text, retried) {
+    if (!SB) return Promise.reject(chatErr("not_cfg", "SUPABASE_URL / SUPABASE_ANON_KEY are empty in index.html"));
+    return sbToken().catch(function (e) {
+      throw chatErr(e.network ? "net" : (e.code === "session_expired" || e.code === "anon_disabled" || e.code === "anonymous_provider_disabled") ? "need_login" : "ai_down", e);
+    }).then(function (tok) {
+      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, CHAT_TIMEOUT_MS);
+      return fetch(SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/" + CHAT_FUNCTION, {
+        method: "POST", signal: ctl.signal,
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + tok },
+        body: JSON.stringify({ conversation_id: convId, message: text, ui_lang: cur })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.ok && j && j.reply) return j;
+          if (!retried && r.status === 401) { var s = sbSession(); if (s) { s.expires_at = 0; write(SB_KEY, s); } return callChat(text, true); }   // token expired mid-flight: refresh once
+          if (!retried && r.status === 404 && j && j.error === "conversation_not_found") { convId = null; return callChat(text, true); }     // conversation was deleted elsewhere
+          throw chatErr(kindOf(r.status, j && j.error), { status: r.status, body: j });
+        });
+      }, function () { throw chatErr(ctl.signal.aborted ? "ai_down" : "net", ctl.signal.aborted ? "timeout" : "fetch failed"); })
+        .finally(function () { clearTimeout(timer); });
     });
   }
+  // Shows a notice in an AI bubble without adding it to the conversation.
+  function notice(text) { return reveal(text); }
+
   function send(text) {
     text = text.trim(); if (!text || busy || quotaBlocks()) return;
     busy = true; openChat();
-    add(text, "me"); history.push({ role: "user", content: text }); input.value = "";   // user message first, always kept
+    var mine = add(text, "me"); history.push({ role: "user", content: text }); input.value = "";
     var typing = add("", "ai"); typing.classList.add("typing"); typing.innerHTML = "<span></span><span></span><span></span>"; typing.setAttribute("aria-label", t("typing"));
-    respond().then(function (reply) { typing.remove(); return botSay(reply); }).finally(function () { busy = false; input.focus({ preventScroll: true }); });
+    callChat(text).then(function (j) {
+      var fresh = !convId; convId = j.conversation_id || convId;
+      if (j.persisted === false) console.warn("[MindCare] the reply was not saved to the database");
+      typing.remove(); if (fresh) renderAcct();
+      return botSay(j.reply);
+    }, function (e) {
+      var kind = e.kind || "ai_down"; console.error("[MindCare] chat failed:", kind, e.detail || e);
+      typing.remove();
+      if (crisisLike(text) && kind !== "too_long" && kind !== "rate" && kind !== "need_login" && kind !== "not_cfg") return notice(m("crisis"));   // never leave a person in crisis with a bare error
+      mine.remove(); history.pop(); input.value = text;   // the server stored nothing: put the text back so it can be resent
+      if (kind === "need_login") openAuth("login");
+      return notice(m(kind));
+    }).finally(function () { busy = false; input.focus({ preventScroll: true }); });
   }
   $("composer").addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
   $("chips").addEventListener("click", function (e) { if (e.target.classList.contains("chip")) send(e.target.textContent); });
+
+  /* ---------- Previous conversation (persistent memory) ---------- */
+  function addQuiet(text, who) { var d = document.createElement("div"); d.className = "msg " + who; d.textContent = text; log.appendChild(d); }
+  function loadLatest() {
+    if (!SB || !sbSession()) return Promise.resolve(false);
+    return sbToken().then(function (tok) {
+      return sbReq("/rest/v1/conversations?select=id&order=updated_at.desc&limit=1", { method: "GET", token: tok }).then(function (rows) {
+        if (!rows || !rows.length) return false;
+        return sbReq("/rest/v1/messages?select=role,content&conversation_id=eq." + encodeURIComponent(rows[0].id) + "&order=id.desc&limit=100", { method: "GET", token: tok }).then(function (msgs) {
+          if (!msgs || !msgs.length) return false;
+          msgs.reverse(); convId = rows[0].id; log.textContent = ""; history.length = 0;
+          msgs.forEach(function (x) { history.push(x); addQuiet(x.content, x.role === "user" ? "me" : "ai"); });
+          openChat(); renderAcct(); log.scrollTop = log.scrollHeight; setTimeout(function () { log.scrollTop = log.scrollHeight; }, 750);
+          return true;
+        });
+      });
+    }).catch(function (e) { console.error("[MindCare] could not load the previous conversation:", e); return false; });
+  }
+  if (SB) { if (document.readyState === "complete") setTimeout(loadLatest, 400); else window.addEventListener("load", function () { setTimeout(loadLatest, 400); }); }
 
   /* ---------- Voice (Web Speech API, only if supported) ---------- */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;

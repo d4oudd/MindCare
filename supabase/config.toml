@@ -1,0 +1,8 @@
+# Minimal Supabase CLI config for MindCare.
+# If you already ran `supabase init`, just merge the [functions.chat] block into your own config.toml.
+project_id = "mindcare"
+
+[functions.chat]
+# The platform rejects requests without a valid user JWT before our code runs.
+# chat/handler.ts ALSO verifies the user with auth.getUser(), so this is defence in depth.
+verify_jwt = true
