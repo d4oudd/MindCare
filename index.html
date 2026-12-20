@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MindCare — un compagnon à votre écoute, à tout moment</title>
+<title>MindCare</title>
 <meta name="description" content="MindCare : un compagnon d’écoute IA, bienveillant et confidentiel, pour mettre des mots sur ce que vous ressentez.">
 <meta name="theme-color" content="#04050c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500&family=Noto+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
@@ -640,7 +643,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   var T = {
     fr: {
       lang_label: "Langue",
-      title: "MindCare — un compagnon à votre écoute, à tout moment", brand_aria: "MindCare, accueil", nav_aria: "Navigation principale",
+      title: "MindCare", brand_aria: "MindCare, accueil", nav_aria: "Navigation principale",
       nav_how: "Comment ça marche", nav_about: "À propos", nav_chat: "Discuter", login: "Connexion", logout: "Déconnexion", connected: "Connecté en tant que ",
       badge: "Un espace d’écoute confidentiel, 24h/24", h1: "Un compagnon à votre écoute, à tout moment",
       sub: "Posez ce que vous avez sur le cœur, sans jugement. MindCare écoute, reformule et vous aide à y voir plus clair, en français, en darija, en arabe ou en anglais.",
@@ -662,7 +665,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
     },
     en: {
       lang_label: "Language",
-      title: "MindCare — a companion who listens, anytime", brand_aria: "MindCare, home", nav_aria: "Main navigation",
+      title: "MindCare", brand_aria: "MindCare, home", nav_aria: "Main navigation",
       nav_how: "How it works", nav_about: "About", nav_chat: "Chat", login: "Log in", logout: "Log out", connected: "Signed in as ",
       badge: "A confidential listening space, 24/7", h1: "A companion who listens, anytime",
       sub: "Say what’s on your mind, without judgment. MindCare listens, reflects back and helps you find clarity, in French, Darija, Arabic or English.",
@@ -684,7 +687,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
     },
     ar: {
       lang_label: "اللغة",
-      title: "MindCare — رفيق يصغي إليك، في أي وقت", brand_aria: "MindCare، الصفحة الرئيسية", nav_aria: "التنقل الرئيسي",
+      title: "MindCare", brand_aria: "MindCare، الصفحة الرئيسية", nav_aria: "التنقل الرئيسي",
       nav_how: "كيف يعمل", nav_about: "من نحن", nav_chat: "تحدّث", login: "تسجيل الدخول", logout: "تسجيل الخروج", connected: "مسجّل الدخول باسم ",
       badge: "مساحة إصغاء سرّية، على مدار الساعة", h1: "رفيق يصغي إليك، في أي وقت",
       sub: "قل ما في قلبك دون أن يحكم عليك أحد. يصغي MindCare ويعيد صياغة كلامك ويساعدك على رؤية الأمور بوضوح، بالفرنسية أو الدارجة أو العربية أو الإنجليزية.",
@@ -706,7 +709,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
     },
     dr: {
       lang_label: "Logha",
-      title: "MindCare — sahbek li kaysm3ek, f ay wa9t", brand_aria: "MindCare, l'accueil", nav_aria: "Menu principal",
+      title: "MindCare", brand_aria: "MindCare, l'accueil", nav_aria: "Menu principal",
       nav_how: "Kifach khdama", nav_about: "3lina", nav_chat: "Hder m3ana", login: "Connexion", logout: "Déconnexion", connected: "Mconnecti b smiya dyal ",
       badge: "Blassa dyal sma3 sriya, 24/24", h1: "Sahbek li kaysm3ek, f ay wa9t",
       sub: "Gol li f qalbek bla ma ykhokmo 3lik. MindCare kaysm3ek, kay3awed lik li gelti o kay3awnek tchouf mzyan, b darija, français, l3arbiya wla English.",
@@ -805,7 +808,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
 
   function applyLang(code) {
     cur = T[code] ? code : "fr"; var meta = META[cur], h = document.documentElement;
-    h.lang = meta.lang; h.dir = meta.dir; document.title = t("title");
+    h.lang = meta.lang; h.dir = meta.dir; document.title = "MindCare";   // fixed brand title: never translated
     document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.dataset.i18n); if (el.tagName === "H1") el.removeAttribute("aria-label"); });
     document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.placeholder = t(el.dataset.i18nPh); });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
