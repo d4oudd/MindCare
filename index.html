@@ -61,6 +61,14 @@ body {
   position: absolute; inset: 0; width: 100%; height: 100%;
   z-index: 0; pointer-events: none;
 }
+.fluid[hidden] { display: none; }
+/* Only used when WebGL is unavailable: a static glow in the same palette instead of the fluid. */
+.no-fluid .hero {
+  background:
+    radial-gradient(60% 55% at 50% 42%, rgba(88, 72, 255, 0.26), rgba(4, 5, 12, 0) 72%),
+    radial-gradient(42% 40% at 76% 68%, rgba(0, 186, 255, 0.15), rgba(4, 5, 12, 0) 70%),
+    var(--hero-base);
+}
 .scrim {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(115% 95% at 50% 46%,
@@ -511,7 +519,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
     <article id="about">
       <h2 data-i18n="about_h">À propos</h2>
       <p data-i18n="about_p1">MindCare est un compagnon d’écoute numérique conçu pour offrir un moment de calme et de clarté émotionnelle. Ce n’est pas un dispositif médical.</p>
-      <p data-i18n="about_p2">Les comptes et les conversations de cette page restent sur votre appareil.</p>
+      <p data-i18n="about_p2">Les comptes et les conversations sont gérés par les services Supabase de MindCare et enregistrés sur ses serveurs, pas seulement sur votre appareil, afin que vous puissiez retrouver vos échanges. Pour générer les réponses, vos messages sont traités par un service d’IA.</p>
     </article>
   </div>
 </main>
@@ -563,7 +571,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
 
 <footer data-i18n="footer">© 2026 MindCare, un espace d’écoute et non un soin médical.</footer>
 
-<dialog class="auth" id="auth" aria-labelledby="authTitle">
+<dialog class="auth" id="auth" aria-labelledby="authTitle" data-lenis-prevent>
   <div class="auth-top">
     <h2 id="authTitle">Créer un compte</h2>
     <button class="x" type="button" id="authClose" data-i18n-aria="close" aria-label="Fermer">×</button>
@@ -609,7 +617,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   var SUPABASE_URL = "https://zosujggqcgwhjdybdidi.supabase.co";        // e.g. "https://abcdefgh.supabase.co"
   var SUPABASE_ANON_KEY = "sb_publishable_b9qeMplX67LE3VB6NhDBlQ_DvgQf4S_";   // "sb_publishable_..." (or the legacy "anon" key)
   var CHAT_FUNCTION = "chat";   // name of the deployed Edge Function
-  var CHAT_TIMEOUT_MS = 40000;  // LLM replies can take several seconds
+  var CHAT_TIMEOUT_MS = 90000;  // 90 s: LLM replies can take a while
   /* ================= SUBSCRIPTIONS =================
      BILLING_ENDPOINT : server base URL. POST {base}/checkout {plan,lang,email,returnUrl} -> {url} (https payment page).
      USAGE_ENDPOINT   : server base URL. POST {base}/status and {base}/ping -> {allowed, plan, reason, secondsLeft}.
@@ -642,7 +650,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       disclaimer: "MindCare est une IA d’écoute bienveillante. Elle ne remplace pas un médecin, un psychologue ou un psychiatre. En cas d’urgence, contactez les secours de votre pays.",
       how_h: "Comment ça marche", how_p1: "Vous écrivez (ou dictez) ce que vous vivez. MindCare reformule, pose une question ouverte et propose, si vous le souhaitez, un exercice simple de respiration ou de recentrage.", how_p2: "Vous gardez la main : pas de diagnostic, pas de jugement, et vous pouvez changer de sujet ou de langue à tout moment.",
       sup_h: "Soutien", sup_p1: "En cas de danger immédiat, appelez les urgences de votre pays (15 au Maroc, 112 en Europe) ou rendez-vous aux urgences les plus proches.", sup_p2: "MindCare peut vous aider à mettre des mots sur ce que vous ressentez avant de parler à un proche ou à un professionnel de santé.",
-      about_h: "À propos", about_p1: "MindCare est un compagnon d’écoute numérique conçu pour offrir un moment de calme et de clarté émotionnelle. Ce n’est pas un dispositif médical.", about_p2: "Les comptes et les conversations de cette page restent sur votre appareil.",
+      about_h: "À propos", about_p1: "MindCare est un compagnon d’écoute numérique conçu pour offrir un moment de calme et de clarté émotionnelle. Ce n’est pas un dispositif médical.", about_p2: "Les comptes et les conversations sont gérés par les services Supabase de MindCare et enregistrés sur ses serveurs, pas seulement sur votre appareil, afin que vous puissiez retrouver vos échanges. Pour générer les réponses, vos messages sont traités par un service d’IA.",
       plans_h: "Nos abonnements", trial_h: "Découvrez MindCare gratuitement pendant 3 jours !", trial_p: "Après votre période d’essai, choisissez le forfait qui vous convient pour continuer à profiter de MindCare.", trial_s: "Essai gratuit : 1 heure de conversation par jour, proposé une seule fois par utilisateur.", popular: "Le plus populaire", plan_ess: "Essentiel", plan_conf: "Confort", plan_prem: "Premium", cur_per: "DH / mois", dur_ess: "1 heure par jour", dur_conf: "1 h 30 par jour", dur_prem: "2 heures par jour", f_ess1: "1 heure de conversation par jour avec MindCare AI.", f_ai: "Accès quotidien à l’intelligence artificielle.", f_mc: "Accès quotidien à MindCare AI.", f_conf1: "1 heure et 30 minutes de conversation par jour.", f_prem1: "2 heures de conversation par jour.", f_lang: "Conversations en français, darija, arabe et anglais.", f_remind: "Rappels quotidiens personnalisés.", f_full: "Une expérience complète de discussion.", f_priv: "Espace d’écoute privé.", btn_ess: "Choisir Essentiel", btn_conf: "Choisir Confort", btn_prem: "Choisir Premium", p_ess: "69,99", p_conf: "89,99", p_prem: "109,99", plan_cur: "Forfait actuel", nav_plans: "Abonnement", pend_msg: "Connectez-vous ou créez un compte pour continuer avec le forfait {p}.", no_pay: "Le paiement en ligne n’est pas encore disponible : le forfait {p} n’a pas été activé.", pay_wait: "Redirection vers le paiement sécurisé…", pay_err: "Impossible de démarrer le paiement. Réessayez dans un instant.", paid_check: "Vérification de votre paiement…", quota_over: "Votre temps de conversation du jour est écoulé. Il sera renouvelé demain, ou choisissez un forfait avec plus de temps.", trial_used: "Votre essai gratuit est terminé. Choisissez un forfait pour continuer à discuter avec MindCare.",
       footer: "© 2026 MindCare, un espace d’écoute et non un soin médical.",
       tab_signup: "Créer un compte", tab_login: "Connexion", title_signup: "Créer un compte", title_login: "Connexion", close: "Fermer",
@@ -664,7 +672,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       disclaimer: "MindCare is a supportive AI listener. It does not replace a doctor, psychologist or psychiatrist. In an emergency, contact your local emergency services.",
       how_h: "How it works", how_p1: "You write (or dictate) what you’re going through. MindCare reflects it back, asks an open question and, if you like, suggests a simple breathing or grounding exercise.", how_p2: "You stay in control: no diagnosis, no judgment, and you can change topic or language at any time.",
       sup_h: "Support", sup_p1: "If you are in immediate danger, call your local emergency number (15 in Morocco, 112 in Europe) or go to the nearest emergency room.", sup_p2: "MindCare can help you find words for what you feel before you talk to someone close to you or a health professional.",
-      about_h: "About", about_p1: "MindCare is a digital listening companion designed to offer a moment of calm and emotional clarity. It is not a medical device.", about_p2: "Accounts and conversations on this page stay on your device.",
+      about_h: "About", about_p1: "MindCare is a digital listening companion designed to offer a moment of calm and emotional clarity. It is not a medical device.", about_p2: "Accounts and conversations are handled through MindCare’s Supabase services and saved on its servers, not just on your device, so you can pick your conversations back up. To generate replies, your messages are processed by an AI service.",
       plans_h: "Our plans", trial_h: "Try MindCare free for 3 days!", trial_p: "After your trial, choose the plan that suits you to keep enjoying MindCare.", trial_s: "Free trial: 1 hour of conversation per day, offered once per user.", popular: "Most popular", plan_ess: "Essential", plan_conf: "Comfort", plan_prem: "Premium", cur_per: "DH / month", dur_ess: "1 hour per day", dur_conf: "1 h 30 per day", dur_prem: "2 hours per day", f_ess1: "1 hour of conversation per day with MindCare AI.", f_ai: "Daily access to artificial intelligence.", f_mc: "Daily access to MindCare AI.", f_conf1: "1 hour 30 minutes of conversation per day.", f_prem1: "2 hours of conversation per day.", f_lang: "Conversations in French, Darija, Arabic and English.", f_remind: "Personalized daily reminders.", f_full: "A complete conversation experience.", f_priv: "Private listening space.", btn_ess: "Choose Essential", btn_conf: "Choose Comfort", btn_prem: "Choose Premium", p_ess: "69.99", p_conf: "89.99", p_prem: "109.99", plan_cur: "Current plan", nav_plans: "Subscribe", pend_msg: "Log in or create an account to continue with the {p} plan.", no_pay: "Online payment is not available yet: the {p} plan has not been activated.", pay_wait: "Redirecting to secure payment…", pay_err: "Could not start the payment. Please try again in a moment.", paid_check: "Checking your payment…", quota_over: "Your conversation time for today is used up. It renews tomorrow, or choose a plan with more time.", trial_used: "Your free trial has ended. Choose a plan to keep talking with MindCare.",
       footer: "© 2026 MindCare, a listening space and not medical care.",
       tab_signup: "Create account", tab_login: "Log in", title_signup: "Create an account", title_login: "Log in", close: "Close",
@@ -686,7 +694,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       disclaimer: "MindCare ذكاء اصطناعي للإصغاء الداعم، ولا يغني عن الطبيب أو الأخصائي النفسي. في حالات الطوارئ، اتصل بخدمات الإسعاف في بلدك.",
       how_h: "كيف يعمل", how_p1: "تكتب (أو تُملي) ما تعيشه. يعيد MindCare صياغته، ويطرح سؤالًا مفتوحًا، ويقترح عند رغبتك تمرينًا بسيطًا للتنفس أو للتركيز.", how_p2: "تبقى أنت المتحكم: لا تشخيص ولا أحكام، ويمكنك تغيير الموضوع أو اللغة في أي وقت.",
       sup_h: "الدعم", sup_p1: "في حال الخطر الفوري، اتصل بخدمات الطوارئ في بلدك (15 في المغرب، 112 في أوروبا) أو توجّه إلى أقرب قسم طوارئ.", sup_p2: "يمكن لـ MindCare مساعدتك على وضع كلمات لما تشعر به قبل التحدث إلى قريب أو مختص صحي.",
-      about_h: "من نحن", about_p1: "MindCare رفيق إصغاء رقمي يمنحك لحظة هدوء ووضوحًا عاطفيًا. وهو ليس جهازًا طبيًا.", about_p2: "الحسابات والمحادثات في هذه الصفحة تبقى على جهازك.",
+      about_h: "من نحن", about_p1: "MindCare رفيق إصغاء رقمي يمنحك لحظة هدوء ووضوحًا عاطفيًا. وهو ليس جهازًا طبيًا.", about_p2: "تُدار الحسابات والمحادثات عبر خدمات Supabase الخاصة بـ MindCare وتُحفظ على خوادمها، وليس على جهازك فقط، حتى تتمكن من استئناف محادثاتك. ولإنشاء الردود تُعالَج رسائلك بواسطة خدمة ذكاء اصطناعي.",
       plans_h: "اشتراكاتنا", trial_h: "جرّب MindCare مجانًا لمدة 3 أيام!", trial_p: "بعد انتهاء فترة التجربة، اختر الباقة التي تناسبك لتواصل الاستفادة من MindCare.", trial_s: "تجربة مجانية: ساعة واحدة من المحادثة يوميًا، وتُمنح مرة واحدة لكل مستخدم.", popular: "الأكثر شعبية", plan_ess: "الأساسية", plan_conf: "الراحة", plan_prem: "المميزة", cur_per: "درهم / شهريًا", dur_ess: "ساعة يوميًا", dur_conf: "ساعة ونصف يوميًا", dur_prem: "ساعتان يوميًا", f_ess1: "ساعة واحدة من المحادثة يوميًا مع MindCare AI.", f_ai: "وصول يومي إلى الذكاء الاصطناعي.", f_mc: "وصول يومي إلى MindCare AI.", f_conf1: "ساعة ونصف من المحادثة يوميًا.", f_prem1: "ساعتان من المحادثة يوميًا.", f_lang: "محادثات بالفرنسية والدارجة والعربية والإنجليزية.", f_remind: "تذكيرات يومية مخصّصة.", f_full: "تجربة محادثة متكاملة.", f_priv: "مساحة إصغاء خاصة.", btn_ess: "اختر الأساسية", btn_conf: "اختر الراحة", btn_prem: "اختر المميزة", p_ess: "69.99", p_conf: "89.99", p_prem: "109.99", plan_cur: "باقتك الحالية", nav_plans: "الاشتراك", pend_msg: "سجّل الدخول أو أنشئ حسابًا لمتابعة اختيار باقة {p}.", no_pay: "الدفع عبر الإنترنت غير متاح بعد: لم يتم تفعيل باقة {p}.", pay_wait: "جارٍ التحويل إلى الدفع الآمن…", pay_err: "تعذّر بدء الدفع. حاول مرة أخرى بعد قليل.", paid_check: "جارٍ التحقق من دفعتك…", quota_over: "انتهى وقت محادثتك لهذا اليوم. سيتجدد غدًا، أو اختر باقة بوقت أطول.", trial_used: "انتهت تجربتك المجانية. اختر باقة لمتابعة الحديث مع MindCare.",
       footer: "© 2026 MindCare، مساحة للإصغاء وليست علاجًا طبيًا.",
       tab_signup: "إنشاء حساب", tab_login: "تسجيل الدخول", title_signup: "إنشاء حساب", title_login: "تسجيل الدخول", close: "إغلاق",
@@ -708,7 +716,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       disclaimer: "MindCare IA dyal sma3 o d3m, ma kaybeddel la tbib la psychologue. F l7ala dyal l'ourgence, ttsel b l'ourgence f blad dyalk.",
       how_h: "Kifach khdama", how_p1: "Katkteb (wla katgol b sotek) li kat3ich. MindCare kay3awed lik chno gelti, kaysawlek so2al mftou7, o ila bghiti kayqtare7 3lik tmrin sahl dyal tnefous.", how_p2: "Nta li kat7akem: bla diagnostic, bla 7okm, o t9der tbeddel l mawdou3 wla l logha f ay wa9t.",
       sup_h: "Dem3", sup_p1: "Ila kanti f khatar daba, ttsel b l'ourgence dyal blad dyalk (15 f lmaghrib, 112 f ourouba) wla sir l'ourgence l9rib lik.", sup_p2: "MindCare i9der y3awnek tl9a l kelmat l li kat7ess bihom 9bel ma t7ki m3a chi wa7ed 9rib lik wla m3a tbib.",
-      about_h: "3lina", about_p1: "MindCare howa sahb raqmi kaysm3ek, mkhelle9 bach i3tik lahda o woudou7 f l mach3er. Ma howach jihaz tibbi.", about_p2: "L comptes o l hedra dyal had safha kaybqaw 3and jihazek.",
+      about_h: "3lina", about_p1: "MindCare howa sahb raqmi kaysm3ek, mkhelle9 bach i3tik lahda o woudou7 f l mach3er. Ma howach jihaz tibbi.", about_p2: "L comptes o l mohadatat kaytdaro 3bar services Supabase dyal MindCare o kaytsjjlo f serveurat dyalha, machi ghir f jihazek, bach t9der tl9a l hedra dyalek mn jdid. Bach njawbo 3lik, rissalatek kat3alajha service dyal l’IA.",
       plans_h: "L abonnements dyalna", trial_h: "Jereb MindCare bla flous 3 iyyam !", trial_p: "Men be3d l modda dyal tajriba, khtar l forfait li kay3jbek bach tkemmel tstafed mn MindCare.", trial_s: "Tajriba bla flous: sa3a dyal hedra f nhar, mra we7da l kol mosta3mil.", popular: "L akthar talab", plan_ess: "Essentiel", plan_conf: "Confort", plan_prem: "Premium", cur_per: "DH / chhar", dur_ess: "Sa3a f nhar", dur_conf: "Sa3a o nos f nhar", dur_prem: "Sa3tin f nhar", f_ess1: "Sa3a dyal hedra f nhar m3a MindCare AI.", f_ai: "Wsol yomi l d-dka2 l istinaa3i.", f_mc: "Wsol yomi l MindCare AI.", f_conf1: "Sa3a o nos dyal hedra f nhar.", f_prem1: "Sa3tin dyal hedra f nhar.", f_lang: "Hedra b français, darija, l3arbiya o English.", f_remind: "Tadkirat yawmiya khassa bik.", f_full: "Tajriba kamla dyal hedra.", f_priv: "Blassa dyal sma3 privée.", btn_ess: "Khtar Essentiel", btn_conf: "Khtar Confort", btn_prem: "Khtar Premium", p_ess: "69,99", p_conf: "89,99", p_prem: "109,99", plan_cur: "Forfait dyalek daba", nav_plans: "Abonnement", pend_msg: "Dkhel wla sayeb compte bach tkemmel m3a forfait {p}.", no_pay: "Dfa3 f l'ligne mazal ma kaynch: forfait {p} ma tfa3elch.", pay_wait: "Kanwejhok l dfa3 l amin…", pay_err: "Ma9derna nbdaw dfa3. 3awd jereb mn b3d.", paid_check: "Kan7eqqeq mn dfa3 dyalek…", quota_over: "Safat lik l modda dyal lyoum. Ghadi tjeddd ghedda, wla khtar forfait b modda kter.", trial_used: "Tajriba bla flous salat. Khtar forfait bach tkemmel hedra m3a MindCare.",
       footer: "© 2026 MindCare, blassa dyal sma3 machi 3lag tibbi.",
       tab_signup: "Sayeb compte", tab_login: "Connexion", title_signup: "Sayeb compte", title_login: "Connexion", close: "Sedd",
@@ -729,6 +737,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       ai_down: "Je n’arrive pas à répondre pour le moment (service momentanément indisponible). Votre message n’est pas perdu : réessayez dans un instant.",
       ai_cfg: "Le service d’IA est mal configuré côté serveur. Réessayez plus tard.",
       rate: "Vous écrivez très vite, laissez-moi un instant : réessayez dans une minute.",
+      quota: "Le quota du service d’IA est momentanément atteint. Votre message n’est pas perdu : réessayez un peu plus tard.",
       too_long: "Ce message est un peu long. Pouvez-vous le raccourcir (2000 caractères maximum) ?",
       blocked: "Je ne peux pas répondre à ce message tel quel, mais je suis là. Si vous êtes en danger ou pensez à vous faire du mal, appelez les urgences (15 au Maroc, 112 en Europe) ou une personne de confiance. Vous pouvez aussi reformuler, je vous écoute.",
       net: "Connexion impossible. Vérifiez votre réseau puis réessayez.",
@@ -744,6 +753,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       ai_down: "I can’t answer right now (the service is temporarily unavailable). Your message isn’t lost: please try again in a moment.",
       ai_cfg: "The AI service is misconfigured on the server. Please try again later.",
       rate: "You’re writing very fast, give me a moment: please try again in a minute.",
+      quota: "The AI service quota has been reached for now. Your message isn’t lost: please try again a little later.",
       too_long: "That message is a bit long. Could you shorten it (2000 characters max)?",
       blocked: "I can’t answer that message as it is, but I’m here. If you’re in danger or thinking about hurting yourself, call emergency services (15 in Morocco, 112 in Europe) or someone you trust. You can also rephrase, I’m listening.",
       net: "Can’t connect. Check your network and try again.",
@@ -759,6 +769,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       ai_down: "لا أستطيع الرد في الوقت الحالي (الخدمة غير متاحة مؤقتًا). رسالتك لم تضع، أعد المحاولة بعد قليل.",
       ai_cfg: "خدمة الذكاء الاصطناعي غير مهيّأة بشكل صحيح من جهة الخادم. حاول لاحقًا.",
       rate: "تكتب بسرعة كبيرة، أعطني لحظة: أعد المحاولة بعد دقيقة.",
+      quota: "تم بلوغ حصة خدمة الذكاء الاصطناعي مؤقتًا. رسالتك لم تضع، أعد المحاولة لاحقًا.",
       too_long: "الرسالة طويلة قليلًا. هل يمكنك اختصارها (2000 حرف كحد أقصى)؟",
       blocked: "لا أستطيع الرد على هذه الرسالة كما هي، لكنني هنا. إن كنت في خطر أو تفكر في إيذاء نفسك فاتصل بالطوارئ (15 في المغرب، 112 في أوروبا) أو بشخص تثق به. يمكنك أيضًا إعادة الصياغة، أنا أسمعك.",
       net: "تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.",
@@ -774,6 +785,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       ai_down: "Ma9dertch njawb daba (service machi mawjoud l wa9t 9sir). Rissalatek ma dayet-ch, 3awed jarreb morra khra.",
       ai_cfg: "Service dyal l’IA machi mconfiguré mzyan men jiht serveur. 3awd jarreb moraha.",
       rate: "Kat’ktb b sor3a bzaf, 3tini ghir lahdha: 3awed jarreb men b3d dqiqa.",
+      quota: "Quota dyal service l’IA wsslat l l7ad daba. Rissalatek ma dayet-ch, 3awed jarreb mn b3d chwiya.",
       too_long: "Rissala twila chwiya. Wach t9der tkhtasarha (2000 7arf max)?",
       blocked: "Ma n9derch njawb 3la had rissala b had chekl, walakin ana hna. Ila nta f khatar wla kat3awed tfekker t2di rassek, ttsel b l’ourgence (15 f lmaghrib, 112 f ourouba) wla b chi wa7ed kat tiq fih. Wla 3awd s’iyaghha, ana kan sm3ek.",
       net: "Ma 9dertch nconecta. Chouf réseau dyalek o 3awd jarreb.",
@@ -792,8 +804,8 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
   var history = [], busy = false, voiceOut = false, authMode = "signup", ready = false;
 
   function applyLang(code) {
-    cur = T[code] ? code : "fr"; var m = META[cur], h = document.documentElement;
-    h.lang = m.lang; h.dir = m.dir; document.title = t("title");
+    cur = T[code] ? code : "fr"; var meta = META[cur], h = document.documentElement;
+    h.lang = meta.lang; h.dir = meta.dir; document.title = t("title");
     document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.dataset.i18n); if (el.tagName === "H1") el.removeAttribute("aria-label"); });
     document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.placeholder = t(el.dataset.i18nPh); });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
@@ -1134,13 +1146,21 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
      No local fallback replies: if something fails, the person sees an honest message and the real reason is
      logged to the console. */
   function chatErr(kind, detail) { var e = new Error(kind); e.kind = kind; e.detail = detail; return e; }
+  // Maps an HTTP status + server error code to one of the keys of M (the user-facing messages).
   function kindOf(status, code) {
     if (status === 401) return "need_login";
-    if (status === 429) return "rate";
+    if (status === 429) return code === "ai_quota_exceeded" ? "quota" : "rate";
     if (status === 422 && code === "blocked") return "blocked";
     if (code === "message_too_long") return "too_long";
     if (code === "ai_not_configured" || code === "ai_config") return "ai_cfg";
     return "ai_down";
+  }
+  // The Edge Function answers { error: "<code>" }; also tolerate { error: { code } } or { code }.
+  function errCode(j) {
+    if (!j) return "";
+    var e = j.error;
+    if (e && typeof e === "object") e = e.code || e.message;
+    return typeof e === "string" ? e : (typeof j.code === "string" ? j.code : "");
   }
   function callChat(text, retried) {
     if (!SB) return Promise.reject(chatErr("not_cfg", "SUPABASE_URL / SUPABASE_ANON_KEY are empty in index.html"));
@@ -1156,8 +1176,8 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (r.ok && j && j.reply) return j;
           if (!retried && r.status === 401) { var s = sbSession(); if (s) { s.expires_at = 0; write(SB_KEY, s); } return callChat(text, true); }   // token expired mid-flight: refresh once
-          if (!retried && r.status === 404 && j && j.error === "conversation_not_found") { convId = null; return callChat(text, true); }     // conversation was deleted elsewhere
-          throw chatErr(kindOf(r.status, j && j.error), { status: r.status, body: j });
+          if (!retried && r.status === 404 && errCode(j) === "conversation_not_found") { convId = null; return callChat(text, true); }     // conversation was deleted elsewhere
+          throw chatErr(kindOf(r.status, errCode(j)), { status: r.status, body: j });
         });
       }, function () { throw chatErr(ctl.signal.aborted ? "ai_down" : "net", ctl.signal.aborted ? "timeout" : "fetch failed"); })
         .finally(function () { clearTimeout(timer); });
@@ -1218,7 +1238,7 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
       rec.onresult = function (e) { input.value = Array.from(e.results).map(function (r) { return r[0].transcript; }).join(" "); };
       rec.onend = function () { mic.setAttribute("aria-pressed", "false"); rec = null; if (input.value.trim()) send(input.value); };
       rec.onerror = function () { rec = null; mic.setAttribute("aria-pressed", "false"); };
-      rec.start();
+      try { rec.start(); } catch (e) { rec = null; mic.setAttribute("aria-pressed", "false"); }
     });
   }
   if ("speechSynthesis" in window) {
@@ -1238,9 +1258,11 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
 
 <!-- Fluid simulation engine -->
 <script>
-function fluidSimulation(canvas) {
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
+function fluidEngine(canvas) {
+    // Throws when the engine cannot start (no WebGL, no float-texture support, shader or framebuffer errors).
+    // fluidSimulation() below catches that and switches off ONLY the background, never the website.
+    canvas.width = canvas.clientWidth || 1;
+    canvas.height = canvas.clientHeight || 1;
 
     let config = {
         SIM_RESOLUTION: 200,
@@ -1280,7 +1302,10 @@ function fluidSimulation(canvas) {
     let bloomFramebuffers = [];
     pointers.push(new pointerPrototype());
 
-    const { gl, ext } = getWebGLContext(canvas);
+    const glInfo = getWebGLContext(canvas);
+    if (!glInfo)
+        throw new Error('WebGL is unavailable, or this device cannot render to half-float textures');
+    const { gl, ext } = glInfo;
 
     if (isMobile())
         config.SHADING = false;
@@ -1289,21 +1314,42 @@ function fluidSimulation(canvas) {
         config.BLOOM = false;
     }
 
+    // Returns { gl, ext } or null (never throws, never dereferences a missing context or extension).
     function getWebGLContext(canvas) {
         const params = { alpha: true, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false };
 
-        let gl = canvas.getContext('webgl2', params);
-        const isWebGL2 = !!gl;
-        if (!isWebGL2)
-            gl = canvas.getContext('webgl', params) || canvas.getContext('experimental-webgl', params);
+        let gl = null;
+        let isWebGL2 = false;
+        try {
+            gl = canvas.getContext('webgl2', params);
+            isWebGL2 = !!gl;
+            if (!isWebGL2)
+                gl = canvas.getContext('webgl', params) || canvas.getContext('experimental-webgl', params);
+        } catch (e) {
+            gl = null;
+        }
+        if (!gl || gl.isContextLost())
+            return null;
 
-        let halfFloat;
-        let supportLinearFiltering;
+        let halfFloat = null;
+        let supportLinearFiltering = null;
         if (isWebGL2) {
-            gl.getExtension('EXT_color_buffer_float');
+            // Rendering into RGBA16F / RG16F / R16F needs one of these two extensions.
+            const colorBufferFloat = gl.getExtension('EXT_color_buffer_float');
+            const colorBufferHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
+            if (!colorBufferFloat && !colorBufferHalfFloat) {
+                console.warn('[MindCare] fluid: EXT_color_buffer_float / EXT_color_buffer_half_float not available');
+                return null;
+            }
             supportLinearFiltering = gl.getExtension('OES_texture_float_linear');
-        } else {
+        }
+        else {
             halfFloat = gl.getExtension('OES_texture_half_float');
+            if (!halfFloat) {
+                console.warn('[MindCare] fluid: OES_texture_half_float not available');
+                return null;
+            }
+            gl.getExtension('EXT_color_buffer_half_float');   // lets half-float textures be rendered to
             supportLinearFiltering = gl.getExtension('OES_texture_half_float_linear');
         }
 
@@ -1323,6 +1369,11 @@ function fluidSimulation(canvas) {
             formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
             formatRG = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
             formatR = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+        }
+
+        if (!formatRGBA || !formatRG || !formatR) {
+            console.warn('[MindCare] fluid: no renderable half-float texture format on this device');
+            return null;
         }
 
         return {
@@ -1356,22 +1407,32 @@ function fluidSimulation(canvas) {
     }
 
     function supportRenderTextureFormat(gl, internalFormat, format, type) {
-        let texture = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, format, type, null);
+        for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++);   // drain stale errors so the probe reads only its own
 
-        let fbo = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        const texture = gl.createTexture();
+        const fbo = gl.createFramebuffer();
+        let ok = false;
+        try {
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, format, type, null);
 
-        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-        if (status != gl.FRAMEBUFFER_COMPLETE)
-            return false;
-        return true;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+            ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+                && gl.getError() === gl.NO_ERROR;
+        }
+        finally {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.bindTexture(gl.TEXTURE_2D, null);
+            gl.deleteFramebuffer(fbo);
+            gl.deleteTexture(texture);
+        }
+        return ok;
     }
 
     function clamp01(input) {
@@ -1386,13 +1447,17 @@ function fluidSimulation(canvas) {
         constructor(vertexShader, fragmentShader) {
             this.uniforms = {};
             this.program = gl.createProgram();
+            if (!this.program)
+                throw new Error('Could not create a WebGL program');
 
             gl.attachShader(this.program, vertexShader);
             gl.attachShader(this.program, fragmentShader);
+            // The quad buffer in blit() feeds attribute slot 0: pin aPosition there instead of trusting the driver.
+            gl.bindAttribLocation(this.program, 0, 'aPosition');
             gl.linkProgram(this.program);
 
             if (!gl.getProgramParameter(this.program, gl.LINK_STATUS))
-                throw gl.getProgramInfoLog(this.program);
+                throw new Error('Shader program link failed: ' + gl.getProgramInfoLog(this.program));
 
             const uniformCount = gl.getProgramParameter(this.program, gl.ACTIVE_UNIFORMS);
             for (let i = 0; i < uniformCount; i++) {
@@ -1408,14 +1473,16 @@ function fluidSimulation(canvas) {
 
     function compileShader(type, source) {
         const shader = gl.createShader(type);
+        if (!shader)
+            throw new Error('Could not create a WebGL shader');
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
 
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-            throw gl.getShaderInfoLog(shader);
+            throw new Error('Shader compile failed: ' + gl.getShaderInfoLog(shader));
 
         return shader;
-    };
+    }
 
     const baseVertexShader = compileShader(gl.VERTEX_SHADER, `
         precision highp float;
@@ -1827,7 +1894,7 @@ function fluidSimulation(canvas) {
     let pressure;
     let bloom;
 
-    let ditheringTexture = createNoiseTexture(256);
+    let ditheringTexture = config.BLOOM ? createNoiseTexture(256) : null;   // only the bloom display path reads it
 
     const clearProgram = new GLProgram(baseVertexShader, clearShader);
     const colorProgram = new GLProgram(baseVertexShader, colorShader);
@@ -1872,11 +1939,16 @@ function fluidSimulation(canvas) {
         else
             velocity = resizeDoubleFBO(velocity, simWidth, simHeight, rg.internalFormat, rg.format, texType, filtering);
 
+        // These three are rebuilt on every resize: release the previous ones first so GPU memory does not leak.
+        if (divergence) divergence.destroy();
+        if (curl) curl.destroy();
+        if (pressure) pressure.destroy();
         divergence = createFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
         curl = createFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
         pressure = createDoubleFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
 
-        initBloomFramebuffers();
+        if (config.BLOOM)   // bloom is off by default: do not allocate its buffers for nothing
+            initBloomFramebuffers();
     }
 
     function initBloomFramebuffers() {
@@ -1886,6 +1958,8 @@ function fluidSimulation(canvas) {
         const rgba = ext.formatRGBA;
         const filtering = ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST;
 
+        if (bloom) bloom.destroy();
+        bloomFramebuffers.forEach(function (f) { f.destroy(); });
         bloom = createFBO(res.width, res.height, rgba.internalFormat, rgba.format, texType, filtering);
 
         bloomFramebuffers.length = 0;
@@ -1913,6 +1987,15 @@ function fluidSimulation(canvas) {
         let fbo = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.deleteFramebuffer(fbo);
+            gl.deleteTexture(texture);
+            throw new Error('Framebuffer incomplete (0x' + status.toString(16) + ') at ' + w + 'x' + h);
+        }
+
         gl.viewport(0, 0, w, h);
         gl.clear(gl.COLOR_BUFFER_BIT);
 
@@ -1925,6 +2008,10 @@ function fluidSimulation(canvas) {
                 gl.activeTexture(gl.TEXTURE0 + id);
                 gl.bindTexture(gl.TEXTURE_2D, texture);
                 return id;
+            },
+            destroy() {
+                gl.deleteFramebuffer(fbo);
+                gl.deleteTexture(texture);
             }
         };
     }
@@ -1942,6 +2029,10 @@ function fluidSimulation(canvas) {
                 let temp = fbo1;
                 fbo1 = fbo2;
                 fbo2 = temp;
+            },
+            destroy() {
+                fbo1.destroy();
+                fbo2.destroy();
             }
         }
     }
@@ -1952,11 +2043,13 @@ function fluidSimulation(canvas) {
         gl.uniform1i(clearProgram.uniforms.uTexture, target.attach(0));
         gl.uniform1f(clearProgram.uniforms.value, 1);
         blit(newFBO.fbo);
+        target.destroy();
         return newFBO;
     }
 
     function resizeDoubleFBO(target, w, h, internalFormat, format, type, param) {
         target.read = resizeFBO(target.read, w, h, internalFormat, format, type, param);
+        target.write.destroy();
         target.write = createFBO(w, h, internalFormat, format, type, param);
         return target;
     }
@@ -2003,27 +2096,85 @@ function fluidSimulation(canvas) {
     const ORBIT_SPEED = 0.026;     // rad/frame (~4 s per loop)
     const ORBIT_START_DELAY = 700; // ms after load before the auto-cursor begins (burst plays first)
 
+    // Reduced motion: no auto-orbit, and the loop settles on a still frame after the entrance burst.
+    // Real pointer movement wakes it again for a moment.
+    const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const FREEZE_AFTER = 2600;
+    let activeUntil = Date.now() + FREEZE_AFTER;
+
     let rafHandle = 0;
     let destroyed = false;
+    let inView = true;   // the loop only runs while the canvas is on screen: no GPU work when scrolled away
 
-    update();
+    const teardown = [];
+    function on(target, type, handler, opts) {
+        target.addEventListener(type, handler, opts);
+        teardown.push(() => target.removeEventListener(type, handler, opts));
+    }
 
-    function update() {
-        if (destroyed) return;
-        resizeCanvas();
-        driveVirtualPointer();
-        input();
-        if (!config.PAUSED)
-            step(0.016);
-        render(null);
-        rafHandle = requestAnimationFrame(update);
+    function frame() {
+        rafHandle = 0;
+        if (destroyed || !inView)
+            return;
+        try {
+            if (resizeCanvas()) {
+                driveVirtualPointer();
+                input();
+                if (!config.PAUSED)
+                    step(0.016);
+                render(null);
+                if (gl.isContextLost())
+                    return;   // the 'webglcontextlost' handler (see the mount code) stops the engine
+            }
+        }
+        catch (err) {
+            abort(err);   // never keep a failing render loop alive
+            return;
+        }
+        if (REDUCED && Date.now() > activeUntil)
+            return;
+        rafHandle = requestAnimationFrame(frame);
+    }
+
+    function start() {
+        if (!rafHandle && !destroyed && inView)
+            rafHandle = requestAnimationFrame(frame);
+    }
+
+    function wake() {
+        if (!REDUCED)
+            return;
+        activeUntil = Date.now() + 1500;
+        start();
+    }
+
+    // Normal shutdown: stop drawing and remove every listener. The canvas stays as it is.
+    function destroy() {
+        destroyed = true;
+        if (rafHandle) {
+            cancelAnimationFrame(rafHandle);
+            rafHandle = 0;
+        }
+        for (const off of teardown.splice(0)) off();
+    }
+
+    // Fatal error: stop, switch only the background off, and give the GPU context back.
+    function abort(err) {
+        if (destroyed)
+            return;
+        destroy();
+        disableFluid(canvas, err);
+        try {
+            const lose = gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+        } catch (e) { /* nothing left to release */ }
     }
 
     // An invisible auto-cursor orbits the centre FOREVER, independent of the real
     // pointer, splatting bright ink along a gently breathing orbit. Starts a beat
     // after load so the burst plays first.
     function driveVirtualPointer() {
-        if (Date.now() - engineStart < ORBIT_START_DELAY)
+        if (REDUCED || Date.now() - engineStart < ORBIT_START_DELAY)
             return;
         const cx = canvas.width / 2;
         const cy = canvas.height / 2;
@@ -2282,12 +2433,18 @@ function fluidSimulation(canvas) {
         }
     }
 
+    // Returns false while the canvas has no size (hidden / not laid out yet): that frame is skipped.
     function resizeCanvas() {
-        if (canvas.width != canvas.clientWidth || canvas.height != canvas.clientHeight) {
-            canvas.width = canvas.clientWidth;
-            canvas.height = canvas.clientHeight;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (!w || !h)
+            return false;
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
             initFramebuffers();
         }
+        return true;
     }
 
     // The canvas renders BEHIND page content, so pointer data is read from window
@@ -2298,13 +2455,8 @@ function fluidSimulation(canvas) {
         return { x: clientX - rect.left, y: clientY - rect.top };
     }
 
-    const teardown = [];
-    function on(target, type, handler, opts) {
-        target.addEventListener(type, handler, opts);
-        teardown.push(() => target.removeEventListener(type, handler, opts));
-    }
-
     on(window, 'mousemove', e => {
+        wake();
         const { x, y } = pointerPos(e.clientX, e.clientY);
         const p = pointers[0];
         if (!p.everMoved) {
@@ -2324,6 +2476,7 @@ function fluidSimulation(canvas) {
     });
 
     on(window, 'touchmove', e => {
+        wake();
         const touches = e.targetTouches;
         for (let i = 0; i < touches.length; i++) {
             if (i >= pointers.length)
@@ -2341,6 +2494,7 @@ function fluidSimulation(canvas) {
     }, { passive: true });
 
     on(window, 'touchstart', e => {
+        wake();
         const touches = e.targetTouches;
         for (let i = 0; i < touches.length; i++) {
             if (i >= pointers.length)
@@ -2367,11 +2521,23 @@ function fluidSimulation(canvas) {
                     pointers[j].down = false;
     });
 
-    return function destroy() {
-        destroyed = true;
-        if (rafHandle) cancelAnimationFrame(rafHandle);
-        for (const off of teardown) off();
-    };
+    // Pause the loop while the hero is scrolled out of view, resume when it comes back.
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(entries => {
+            inView = entries[entries.length - 1].isIntersecting;
+            if (inView)
+                start();
+            else if (rafHandle) {
+                cancelAnimationFrame(rafHandle);
+                rafHandle = 0;
+            }
+        });
+        io.observe(canvas);
+        teardown.push(() => io.disconnect());
+    }
+
+    frame();   // first frame immediately; it schedules the next ones
+    return destroy;
 
     function generateColor() {
         // Electric cyan→blue→violet→magenta band, full brightness, for a vivid,
@@ -2422,20 +2588,56 @@ function fluidSimulation(canvas) {
     }
 }
 
-// Mount after DOM ready
+// Turns ONLY the animated background off (the rest of the site keeps working) and says why in the console.
+function disableFluid(canvas, err) {
+  console.warn("[MindCare] The animated background is disabled; the rest of the site is unaffected.", err);
+  canvas.dataset.fluid = "off";
+  canvas.hidden = true;
+  document.documentElement.classList.add("no-fluid");
+}
+
+// Safe entry point: returns a stop() function, or null when the engine could not start.
+function fluidSimulation(canvas) {
+  try {
+    return fluidEngine(canvas);
+  } catch (err) {
+    disableFluid(canvas, err);
+    try {   // hand a half-initialised GPU context back
+      var g = canvas.getContext("webgl2") || canvas.getContext("webgl");
+      var lose = g && g.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+    } catch (e) { /* nothing to release */ }
+    return null;
+  }
+}
+
+// Mount: start the engine, stop it if the GPU context is lost, rebuild it if the browser restores the context.
 (function () {
-  var canvas = document.querySelector("canvas");
-  if (canvas) fluidSimulation(canvas);
+  var canvas = document.querySelector("canvas.fluid");
+  if (!canvas) return;
+  var stop = null;
+  function boot() {
+    if (canvas.dataset.fluid === "off") return;   // permanently disabled
+    stop = fluidSimulation(canvas);
+  }
+  canvas.addEventListener("webglcontextlost", function (e) {
+    e.preventDefault();   // lets the browser restore the context later
+    if (stop) { stop(); stop = null; }
+  });
+  canvas.addEventListener("webglcontextrestored", boot);
+  boot();
 })();
 </script>
 
-<!-- Smooth scroll (Lenis) -->
-<script type="importmap">{ "imports": { "lenis": "https://unpkg.com/lenis@1.3.19/dist/lenis.mjs" } }</script>
-<script type="module">
-  import Lenis from "lenis";
-  const lenis = new Lenis({ smoothWheel: true });
-  function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
-  requestAnimationFrame(raf);
+<!-- Smooth scroll (Lenis): an optional enhancement. Loaded by direct URL, skipped for reduced motion, never breaks the page. -->
+<script>
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  import("https://unpkg.com/lenis@1.3.19/dist/lenis.mjs").then(function (mod) {
+    var lenis = new mod.default({ smoothWheel: true });
+    function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+  }).catch(function (e) { console.warn("[MindCare] smooth scrolling unavailable:", e); });
+}
 </script>
 </body>
 </html>
