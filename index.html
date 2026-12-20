@@ -1261,11 +1261,13 @@ dialog.auth[open] { animation: modal-in 220ms var(--ease-out-strong); }
 
 <!-- Fluid simulation engine -->
 <script>
-function fluidEngine(canvas) {
-    // Throws when the engine cannot start (no WebGL, no float-texture support, shader or framebuffer errors).
-    // fluidSimulation() below catches that and switches off ONLY the background, never the website.
-    canvas.width = canvas.clientWidth || 1;
-    canvas.height = canvas.clientHeight || 1;
+function fluidSimulation(canvas, opts) {
+    // ORIGINAL MindCare WebGL fluid engine (unchanged simulation, shaders, colours, orbit and pointer code).
+    // Only the context/extension setup below was made more tolerant. It THROWS when WebGL cannot run;
+    // the mount code at the bottom catches that and retries with a WebGL1 canvas before giving up.
+    opts = opts || {};
+    canvas.width = canvas.clientWidth || window.innerWidth || 1;
+    canvas.height = canvas.clientHeight || window.innerHeight || 1;
 
     let config = {
         SIM_RESOLUTION: 200,
@@ -1305,10 +1307,7 @@ function fluidEngine(canvas) {
     let bloomFramebuffers = [];
     pointers.push(new pointerPrototype());
 
-    const glInfo = getWebGLContext(canvas);
-    if (!glInfo)
-        throw new Error('WebGL is unavailable, or this device cannot render to half-float textures');
-    const { gl, ext } = glInfo;
+    const { gl, ext } = getWebGLContext(canvas);
 
     if (isMobile())
         config.SHADING = false;
@@ -1317,42 +1316,30 @@ function fluidEngine(canvas) {
         config.BLOOM = false;
     }
 
-    // Returns { gl, ext } or null (never throws, never dereferences a missing context or extension).
     function getWebGLContext(canvas) {
         const params = { alpha: true, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false };
 
         let gl = null;
-        let isWebGL2 = false;
-        try {
-            gl = canvas.getContext('webgl2', params);
-            isWebGL2 = !!gl;
-            if (!isWebGL2)
-                gl = canvas.getContext('webgl', params) || canvas.getContext('experimental-webgl', params);
-        } catch (e) {
-            gl = null;
+        try { gl = opts.forceWebGL1 ? null : canvas.getContext('webgl2', params); } catch (e) { gl = null; }
+        const isWebGL2 = !!gl;
+        if (!isWebGL2) {
+            try { gl = canvas.getContext('webgl', params) || canvas.getContext('experimental-webgl', params); } catch (e) { gl = null; }
         }
-        if (!gl || gl.isContextLost())
-            return null;
+        if (!gl)
+            throw new Error('WebGL is not available (no WebGL2 and no WebGL1 context)');
 
-        let halfFloat = null;
-        let supportLinearFiltering = null;
+        let halfFloat;
+        let supportLinearFiltering;
         if (isWebGL2) {
-            // Rendering into RGBA16F / RG16F / R16F needs one of these two extensions.
-            const colorBufferFloat = gl.getExtension('EXT_color_buffer_float');
-            const colorBufferHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
-            if (!colorBufferFloat && !colorBufferHalfFloat) {
-                console.warn('[MindCare] fluid: EXT_color_buffer_float / EXT_color_buffer_half_float not available');
-                return null;
-            }
-            supportLinearFiltering = gl.getExtension('OES_texture_float_linear');
-        }
-        else {
+            gl.getExtension('EXT_color_buffer_float');
+            gl.getExtension('EXT_color_buffer_half_float');
+            // Half-float textures are always linearly filterable in WebGL2; the extension only covers 32-bit floats.
+            supportLinearFiltering = gl.getExtension('OES_texture_float_linear') || true;
+        } else {
             halfFloat = gl.getExtension('OES_texture_half_float');
-            if (!halfFloat) {
-                console.warn('[MindCare] fluid: OES_texture_half_float not available');
-                return null;
-            }
-            gl.getExtension('EXT_color_buffer_half_float');   // lets half-float textures be rendered to
+            if (!halfFloat)
+                throw new Error('WebGL1 without OES_texture_half_float: cannot build the fluid buffers');
+            gl.getExtension('EXT_color_buffer_half_float');   // allows rendering into half-float textures in WebGL1
             supportLinearFiltering = gl.getExtension('OES_texture_half_float_linear');
         }
 
@@ -1374,10 +1361,8 @@ function fluidEngine(canvas) {
             formatR = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
         }
 
-        if (!formatRGBA || !formatRG || !formatR) {
-            console.warn('[MindCare] fluid: no renderable half-float texture format on this device');
-            return null;
-        }
+        if (!formatRGBA || !formatRG || !formatR)
+            throw new Error('No renderable half-float texture format on this GPU (' + (isWebGL2 ? 'WebGL2' : 'WebGL1') + ')');
 
         return {
             gl,
@@ -1410,32 +1395,22 @@ function fluidEngine(canvas) {
     }
 
     function supportRenderTextureFormat(gl, internalFormat, format, type) {
-        for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++);   // drain stale errors so the probe reads only its own
+        let texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, format, type, null);
 
-        const texture = gl.createTexture();
-        const fbo = gl.createFramebuffer();
-        let ok = false;
-        try {
-            gl.bindTexture(gl.TEXTURE_2D, texture);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, format, type, null);
+        let fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
 
-            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-
-            ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
-                && gl.getError() === gl.NO_ERROR;
-        }
-        finally {
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            gl.bindTexture(gl.TEXTURE_2D, null);
-            gl.deleteFramebuffer(fbo);
-            gl.deleteTexture(texture);
-        }
-        return ok;
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status != gl.FRAMEBUFFER_COMPLETE)
+            return false;
+        return true;
     }
 
     function clamp01(input) {
@@ -1450,17 +1425,13 @@ function fluidEngine(canvas) {
         constructor(vertexShader, fragmentShader) {
             this.uniforms = {};
             this.program = gl.createProgram();
-            if (!this.program)
-                throw new Error('Could not create a WebGL program');
 
             gl.attachShader(this.program, vertexShader);
             gl.attachShader(this.program, fragmentShader);
-            // The quad buffer in blit() feeds attribute slot 0: pin aPosition there instead of trusting the driver.
-            gl.bindAttribLocation(this.program, 0, 'aPosition');
             gl.linkProgram(this.program);
 
             if (!gl.getProgramParameter(this.program, gl.LINK_STATUS))
-                throw new Error('Shader program link failed: ' + gl.getProgramInfoLog(this.program));
+                throw gl.getProgramInfoLog(this.program);
 
             const uniformCount = gl.getProgramParameter(this.program, gl.ACTIVE_UNIFORMS);
             for (let i = 0; i < uniformCount; i++) {
@@ -1476,16 +1447,14 @@ function fluidEngine(canvas) {
 
     function compileShader(type, source) {
         const shader = gl.createShader(type);
-        if (!shader)
-            throw new Error('Could not create a WebGL shader');
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
 
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-            throw new Error('Shader compile failed: ' + gl.getShaderInfoLog(shader));
+            throw gl.getShaderInfoLog(shader);
 
         return shader;
-    }
+    };
 
     const baseVertexShader = compileShader(gl.VERTEX_SHADER, `
         precision highp float;
@@ -1897,7 +1866,7 @@ function fluidEngine(canvas) {
     let pressure;
     let bloom;
 
-    let ditheringTexture = config.BLOOM ? createNoiseTexture(256) : null;   // only the bloom display path reads it
+    let ditheringTexture = createNoiseTexture(256);
 
     const clearProgram = new GLProgram(baseVertexShader, clearShader);
     const colorProgram = new GLProgram(baseVertexShader, colorShader);
@@ -1942,16 +1911,11 @@ function fluidEngine(canvas) {
         else
             velocity = resizeDoubleFBO(velocity, simWidth, simHeight, rg.internalFormat, rg.format, texType, filtering);
 
-        // These three are rebuilt on every resize: release the previous ones first so GPU memory does not leak.
-        if (divergence) divergence.destroy();
-        if (curl) curl.destroy();
-        if (pressure) pressure.destroy();
         divergence = createFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
         curl = createFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
         pressure = createDoubleFBO(simWidth, simHeight, r.internalFormat, r.format, texType, gl.NEAREST);
 
-        if (config.BLOOM)   // bloom is off by default: do not allocate its buffers for nothing
-            initBloomFramebuffers();
+        initBloomFramebuffers();
     }
 
     function initBloomFramebuffers() {
@@ -1961,8 +1925,6 @@ function fluidEngine(canvas) {
         const rgba = ext.formatRGBA;
         const filtering = ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST;
 
-        if (bloom) bloom.destroy();
-        bloomFramebuffers.forEach(function (f) { f.destroy(); });
         bloom = createFBO(res.width, res.height, rgba.internalFormat, rgba.format, texType, filtering);
 
         bloomFramebuffers.length = 0;
@@ -1990,15 +1952,6 @@ function fluidEngine(canvas) {
         let fbo = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-
-        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-        if (status !== gl.FRAMEBUFFER_COMPLETE) {
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            gl.deleteFramebuffer(fbo);
-            gl.deleteTexture(texture);
-            throw new Error('Framebuffer incomplete (0x' + status.toString(16) + ') at ' + w + 'x' + h);
-        }
-
         gl.viewport(0, 0, w, h);
         gl.clear(gl.COLOR_BUFFER_BIT);
 
@@ -2011,10 +1964,6 @@ function fluidEngine(canvas) {
                 gl.activeTexture(gl.TEXTURE0 + id);
                 gl.bindTexture(gl.TEXTURE_2D, texture);
                 return id;
-            },
-            destroy() {
-                gl.deleteFramebuffer(fbo);
-                gl.deleteTexture(texture);
             }
         };
     }
@@ -2032,10 +1981,6 @@ function fluidEngine(canvas) {
                 let temp = fbo1;
                 fbo1 = fbo2;
                 fbo2 = temp;
-            },
-            destroy() {
-                fbo1.destroy();
-                fbo2.destroy();
             }
         }
     }
@@ -2046,13 +1991,11 @@ function fluidEngine(canvas) {
         gl.uniform1i(clearProgram.uniforms.uTexture, target.attach(0));
         gl.uniform1f(clearProgram.uniforms.value, 1);
         blit(newFBO.fbo);
-        target.destroy();
         return newFBO;
     }
 
     function resizeDoubleFBO(target, w, h, internalFormat, format, type, param) {
         target.read = resizeFBO(target.read, w, h, internalFormat, format, type, param);
-        target.write.destroy();
         target.write = createFBO(w, h, internalFormat, format, type, param);
         return target;
     }
@@ -2099,85 +2042,27 @@ function fluidEngine(canvas) {
     const ORBIT_SPEED = 0.026;     // rad/frame (~4 s per loop)
     const ORBIT_START_DELAY = 700; // ms after load before the auto-cursor begins (burst plays first)
 
-    // Reduced motion: no auto-orbit, and the loop settles on a still frame after the entrance burst.
-    // Real pointer movement wakes it again for a moment.
-    const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const FREEZE_AFTER = 2600;
-    let activeUntil = Date.now() + FREEZE_AFTER;
-
     let rafHandle = 0;
     let destroyed = false;
-    let inView = true;   // the loop only runs while the canvas is on screen: no GPU work when scrolled away
 
-    const teardown = [];
-    function on(target, type, handler, opts) {
-        target.addEventListener(type, handler, opts);
-        teardown.push(() => target.removeEventListener(type, handler, opts));
-    }
+    update();
 
-    function frame() {
-        rafHandle = 0;
-        if (destroyed || !inView)
-            return;
-        try {
-            if (resizeCanvas()) {
-                driveVirtualPointer();
-                input();
-                if (!config.PAUSED)
-                    step(0.016);
-                render(null);
-                if (gl.isContextLost())
-                    return;   // the 'webglcontextlost' handler (see the mount code) stops the engine
-            }
-        }
-        catch (err) {
-            abort(err);   // never keep a failing render loop alive
-            return;
-        }
-        if (REDUCED && Date.now() > activeUntil)
-            return;
-        rafHandle = requestAnimationFrame(frame);
-    }
-
-    function start() {
-        if (!rafHandle && !destroyed && inView)
-            rafHandle = requestAnimationFrame(frame);
-    }
-
-    function wake() {
-        if (!REDUCED)
-            return;
-        activeUntil = Date.now() + 1500;
-        start();
-    }
-
-    // Normal shutdown: stop drawing and remove every listener. The canvas stays as it is.
-    function destroy() {
-        destroyed = true;
-        if (rafHandle) {
-            cancelAnimationFrame(rafHandle);
-            rafHandle = 0;
-        }
-        for (const off of teardown.splice(0)) off();
-    }
-
-    // Fatal error: stop, switch only the background off, and give the GPU context back.
-    function abort(err) {
-        if (destroyed)
-            return;
-        destroy();
-        disableFluid(canvas, err);
-        try {
-            const lose = gl.getExtension('WEBGL_lose_context');
-            if (lose) lose.loseContext();
-        } catch (e) { /* nothing left to release */ }
+    function update() {
+        if (destroyed) return;
+        resizeCanvas();
+        driveVirtualPointer();
+        input();
+        if (!config.PAUSED)
+            step(0.016);
+        render(null);
+        rafHandle = requestAnimationFrame(update);
     }
 
     // An invisible auto-cursor orbits the centre FOREVER, independent of the real
     // pointer, splatting bright ink along a gently breathing orbit. Starts a beat
     // after load so the burst plays first.
     function driveVirtualPointer() {
-        if (REDUCED || Date.now() - engineStart < ORBIT_START_DELAY)
+        if (Date.now() - engineStart < ORBIT_START_DELAY)
             return;
         const cx = canvas.width / 2;
         const cy = canvas.height / 2;
@@ -2436,18 +2321,12 @@ function fluidEngine(canvas) {
         }
     }
 
-    // Returns false while the canvas has no size (hidden / not laid out yet): that frame is skipped.
     function resizeCanvas() {
-        const w = canvas.clientWidth;
-        const h = canvas.clientHeight;
-        if (!w || !h)
-            return false;
-        if (canvas.width !== w || canvas.height !== h) {
-            canvas.width = w;
-            canvas.height = h;
+        if (canvas.width != canvas.clientWidth || canvas.height != canvas.clientHeight) {
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
             initFramebuffers();
         }
-        return true;
     }
 
     // The canvas renders BEHIND page content, so pointer data is read from window
@@ -2458,8 +2337,13 @@ function fluidEngine(canvas) {
         return { x: clientX - rect.left, y: clientY - rect.top };
     }
 
+    const teardown = [];
+    function on(target, type, handler, opts) {
+        target.addEventListener(type, handler, opts);
+        teardown.push(() => target.removeEventListener(type, handler, opts));
+    }
+
     on(window, 'mousemove', e => {
-        wake();
         const { x, y } = pointerPos(e.clientX, e.clientY);
         const p = pointers[0];
         if (!p.everMoved) {
@@ -2479,7 +2363,6 @@ function fluidEngine(canvas) {
     });
 
     on(window, 'touchmove', e => {
-        wake();
         const touches = e.targetTouches;
         for (let i = 0; i < touches.length; i++) {
             if (i >= pointers.length)
@@ -2497,7 +2380,6 @@ function fluidEngine(canvas) {
     }, { passive: true });
 
     on(window, 'touchstart', e => {
-        wake();
         const touches = e.targetTouches;
         for (let i = 0; i < touches.length; i++) {
             if (i >= pointers.length)
@@ -2524,23 +2406,11 @@ function fluidEngine(canvas) {
                     pointers[j].down = false;
     });
 
-    // Pause the loop while the hero is scrolled out of view, resume when it comes back.
-    if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(entries => {
-            inView = entries[entries.length - 1].isIntersecting;
-            if (inView)
-                start();
-            else if (rafHandle) {
-                cancelAnimationFrame(rafHandle);
-                rafHandle = 0;
-            }
-        });
-        io.observe(canvas);
-        teardown.push(() => io.disconnect());
-    }
-
-    frame();   // first frame immediately; it schedules the next ones
-    return destroy;
+    return function destroy() {
+        destroyed = true;
+        if (rafHandle) cancelAnimationFrame(rafHandle);
+        for (const off of teardown) off();
+    };
 
     function generateColor() {
         // Electric cyan→blue→violet→magenta band, full brightness, for a vivid,
@@ -2591,44 +2461,54 @@ function fluidEngine(canvas) {
     }
 }
 
-// Turns ONLY the animated background off (the rest of the site keeps working) and says why in the console.
-function disableFluid(canvas, err) {
-  console.warn("[MindCare] The animated background is disabled; the rest of the site is unaffected.", err);
-  canvas.dataset.fluid = "off";
-  canvas.hidden = true;
-  document.documentElement.classList.add("no-fluid");
-}
-
-// Safe entry point: returns a stop() function, or null when the engine could not start.
-function fluidSimulation(canvas) {
-  try {
-    return fluidEngine(canvas);
-  } catch (err) {
-    disableFluid(canvas, err);
-    try {   // hand a half-initialised GPU context back
-      var g = canvas.getContext("webgl2") || canvas.getContext("webgl");
-      var lose = g && g.getExtension("WEBGL_lose_context");
-      if (lose) lose.loseContext();
-    } catch (e) { /* nothing to release */ }
-    return null;
-  }
-}
-
-// Mount: start the engine, stop it if the GPU context is lost, rebuild it if the browser restores the context.
+// Mount. Tries WebGL2 (falling back to WebGL1 inside the engine); if that attempt throws (extension, texture format,
+// shader or framebuffer problem) it retries ONCE on a fresh canvas forced to WebGL1, because a canvas that already
+// holds a WebGL2 context can never hand out a WebGL1 one. Only when both fail is the static glow shown instead.
 (function () {
   var canvas = document.querySelector("canvas.fluid");
   if (!canvas) return;
-  var stop = null;
-  function boot() {
-    if (canvas.dataset.fluid === "off") return;   // permanently disabled
-    stop = fluidSimulation(canvas);
+  var stop = null, retriedOnLoad = false;
+
+  function freshCanvas() {
+    var c = canvas.cloneNode(false);
+    canvas.parentNode.replaceChild(c, canvas);
+    canvas = c;
+    watch();
   }
-  canvas.addEventListener("webglcontextlost", function (e) {
-    e.preventDefault();   // lets the browser restore the context later
+  function watch() {
+    canvas.addEventListener("webglcontextlost", function (e) {
+      e.preventDefault();   // lets the browser restore the context
+      if (stop) { stop(); stop = null; }
+    });
+    canvas.addEventListener("webglcontextrestored", function () { start(false); });
+  }
+  function start(isRetry) {
     if (stop) { stop(); stop = null; }
-  });
-  canvas.addEventListener("webglcontextrestored", boot);
-  boot();
+    var modes = [false, true], last = null;
+    for (var i = 0; i < modes.length; i++) {
+      try {
+        if (i > 0 || isRetry) freshCanvas();
+        stop = fluidSimulation(canvas, { forceWebGL1: modes[i] });
+        canvas.hidden = false;
+        document.documentElement.classList.remove("no-fluid");
+        return true;
+      } catch (err) {
+        last = err;
+        console.warn("[MindCare] fluid background: " + (modes[i] ? "WebGL1" : "WebGL2/auto") + " start failed:", err);
+      }
+    }
+    console.warn("[MindCare] fluid background could not start on this device; showing the static glow.", last);
+    canvas.hidden = true;
+    document.documentElement.classList.add("no-fluid");
+    return false;
+  }
+
+  watch();
+  if (!start(false) && document.readyState !== "complete") {
+    window.addEventListener("load", function () {   // one more try once layout and the GPU are settled
+      if (!retriedOnLoad) { retriedOnLoad = true; start(true); }
+    });
+  }
 })();
 </script>
 
